@@ -1,4 +1,4 @@
-# คู่มือพรีเซนต์ & แก้โค้ดหน้างาน (โดยไม่ต้องใช้ AI)
+# คู่มือพรีเซนต์ & แก้โค้ดหน้างาน (Blueprint v2 — โดยไม่ต้องใช้ AI)
 
 คู่มือนี้ช่วยให้คุณ (Backend) และเพื่อน (Frontend) อธิบายระบบให้อาจารย์ฟังได้อย่างมั่นใจ และแก้โค้ดสดหน้าห้องได้ภายใน 1 นาที
 
@@ -6,55 +6,62 @@
 
 ## 1. แผนที่ไฟล์สำคัญ (ใครรับผิดชอบอะไร)
 
-### ฝั่งเพื่อน (Frontend / UI)
+### ฝั่งเพื่อน (Frontend / UI — branch `frontend`)
 | ไฟล์ | หน้าที่ |
 |---|---|
 | `tailwind.config.ts` & `src/app/globals.css` | สีธีม KMITL Orange (`#F26522`) และสไตล์ปุ่ม 3D (`btn-3d-orange`, `btn-3d-green`) |
-| `src/components/Navbar.tsx` | เมนูด้านซ้าย (Desktop) / เมนูด้านล่าง (Mobile) + แถบ Streak, Hearts, XP |
-| `src/components/RadarChart.tsx` | กราฟเรดาร์ 4 ทักษะ (SVG วาดเอง ไม่มีไลบรารีซับซ้อน) |
+| `src/components/Navbar.tsx` | เมนูซ้าย (Desktop) / เมนู 5 แท็บด้านล่าง (Mobile) + แถบ Streak, Hearts, XP |
+| `src/components/ScoreGaugeRadar.tsx` | วงแหวนคะแนน TOEIC (`10→990`) ล้อม Radar Chart 4 ทักษะ + ป้ายธงเป้าหมาย |
+| `src/components/RadarChart.tsx` | กราฟเรดาร์ 4 ทักษะ (Pure SVG) สำหรับหน้า Dashboard |
 | `src/components/ListeningPlayer.tsx` | เครื่องเล่นเสียงฝึกฟัง (เลือกสำเนียง US/UK และความเร็ว 0.8x–1.2x) |
-| `src/app/page.tsx` | หน้าแรก แผนที่ด่านสไตล์ Duolingo (4 Units / 16 ด่าน) |
+| `src/app/page.tsx` | หน้าหลัก Bento Dashboard (ป้าย `D-xx`, คะแนนประมาณการ, Streak, Daily Goal, เส้นทางเรียน, 4 ปุ่มฝึกทักษะ, เตรียมสอบ) |
+| `src/app/onboarding/page.tsx` | โฟลว์เข้าครั้งแรก 3 ขั้น: ตั้งวันสอบ & เป้าคะแนน → มินิเทส 10 ข้อ → หน้าผลลัพธ์วงแหวน Radar + ผลรายข้อ 1–10 |
+| `src/app/theory/page.tsx` | หน้าทฤษฎีและความรู้พื้นฐาน TOEIC (กรอง 4 ทักษะได้) |
 | `src/app/learn/[lessonId]/page.tsx` | หน้าทำข้อสอบในแต่ละด่าน + แถบเฉลยภาษาไทย + หน้าสรุปคะแนน |
-| `src/app/dashboard/page.tsx` | หน้าวิเคราะห์ความพร้อม Exit Exam + เป้าคะแนน |
-| `src/app/leaderboard/page.tsx` | หน้าตารางอันดับ Weekly / All-Time + โหมด Guest Preview |
+| `src/app/dashboard/page.tsx` & `leaderboard/page.tsx` | หน้าวิเคราะห์สถิติและตารางอันดับ Weekly / All-Time + Smart Guest Preview |
 
-### ฝั่งคุณ (Backend / Data / Logic)
+### ฝั่งคุณ (Backend / Data / Logic — branch `backend`)
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `src/types/index.ts` | โครงสร้างข้อมูลกลาง (TypeScript Interfaces) ทั้งหมดของเว็บ |
-| `src/data/units.ts` | รายชื่อ 4 Units และ 16 ด่านย่อย + รางวัล XP |
-| `src/data/questions.ts` | คลังข้อสอบ 80 ข้อ (พร้อมเฉลยภาษาไทยและทริคจำ) |
-| `src/data/flashcards.ts` | คลังคำศัพท์ TOEIC 64 คำ (A2 → B1+) |
-| `src/data/mockExam.ts` | ข้อสอบ Mini-Mock Exam 16 ข้อ |
-| `src/lib/scoring.ts` | สูตรคำนวณคะแนน TOEIC คาดการณ์, จำนวนดาว (1–3 ดาว) และจุดอ่อน |
-| `src/lib/sound.ts` | ระบบเสียงเอฟเฟกต์ (Web Audio API) และเสียงอ่านอังกฤษ (Web Speech API) |
-| `src/lib/storage.ts` | ระบบเก็บข้อมูล Guest (LocalStorage) + ซิงค์ขึ้น Supabase + โอนแต้ม Guest เข้าบัญชีจริง |
-| `src/app/api/leaderboard/route.ts` | Backend API ดึงอันดับผู้เล่นจาก Supabase (มี Demo Fallback ถ้ายังไม่ต่อ DB) |
-| `supabase/schema.sql` | คำสั่ง SQL สร้าง 5 ตารางใน PostgreSQL + สิทธิ์ความปลอดภัย RLS |
+| `src/types/index.ts` | โครงสร้างข้อมูลกลาง (`UserProfile`, `PlacementResult`, `TheoryTopic`, `Question` ฯลฯ) |
+| `src/context/AppContext.tsx` | ตัวกลางเชื่อมต่อ State + LocalStorage + Supabase Auth + Guest XP Transfer |
+| `src/data/placementTest.ts` | ข้อสอบมินิเทสวัดระดับ 10 ข้อ (Listening 3 / Vocab 2 / Grammar 3 / Reading 2) |
+| `src/data/theory.ts` | คลังทฤษฎีความรู้พื้นฐาน TOEIC 6 บท + ตัวอย่างและ TOEIC Hacks |
+| `src/data/units.ts` & `questions.ts` | 4 Units / 16 ด่านย่อย + คลังข้อสอบ 80 ข้อ (พร้อมเฉลยภาษาไทย) |
+| `src/data/flashcards.ts` & `mockExam.ts` | Flashcards 64 คำ (A2→B1+) และข้อสอบ Mini-Mock 16 ข้อ |
+| `src/lib/scoring.ts` | สูตรคำนวณคะแนน TOEIC, วันนับถอยหลัง `D-xx`, และสูตรคำนวณความเข้มข้นรายวัน (`calculateRecommendedDailyGoal`) |
+| `src/lib/sound.ts` | เสียงเอฟเฟกต์ (Web Audio API) และเสียงอ่านอังกฤษ US/UK (Web Speech API) |
+| `src/lib/storage.ts` | เก็บข้อมูล Guest + ซิงค์ Supabase (รองรับ fallback อัตโนมัติ) + โอนแต้ม Guest เข้าบัญชีจริง |
+| `src/app/api/leaderboard/route.ts` | Backend API ดึงอันดับผู้เล่นจาก Supabase (มี Demo Fallback) |
+| `supabase/schema.sql` | SQL สร้าง 5 ตารางใน PostgreSQL + RLS + Migration v2 (`exam_date`, `daily_goal_questions`) |
 
 ---
 
-## 2. สูตรแก้โค้ดสดหน้างาน 5 โจทย์ยอดฮิต (อาจารย์มักสั่งให้ลองแก้!)
+## 2. สูตรแก้โค้ดสดหน้างาน 6 โจทย์ยอดฮิต (อาจารย์มักสั่งให้ลองแก้!)
 
 1. **อาจารย์สั่ง: "ลองเปลี่ยนสีหลักของปุ่มหรือธีมเว็บดูหน่อย"**
-   - เปิด `src/app/globals.css` → แก้สี `#F26522` ใน `.btn-3d-orange` (เช่นเปลี่ยนเป็น `#2563EB` สีน้ำเงิน) → กด Save หน้าเว็บเปลี่ยนทันที
-2. **อาจารย์สั่ง: "ลองเพิ่มข้อสอบใหม่เข้าไป 1 ข้อในด่านแรก"**
-   - เปิด `src/data/questions.ts` → ก๊อปปี้ Object ข้อสุดท้ายของ `lessonId: "u1-l1"` → เปลี่ยน `id`, `prompt`, `choices`, `correctIndex` → กด Save แล้วรีเฟรชด่านแรก
-3. **อาจารย์สั่ง: "ลองเปลี่ยนคะแนน XP ที่ได้จากด่านแรก หรือเปลี่ยนเป้าคะแนนเริ่มต้น"**
-   - เปลี่ยน XP ด่าน: เปิด `src/data/units.ts` → แก้ `xpReward: 50`
-   - เปลี่ยนเป้าเริ่มต้น: เปิด `src/lib/storage.ts` → แก้ `targetScore: 500` ใน `DEFAULT_APP_STATE`
-4. **อาจารย์สั่ง: "ลองเปลี่ยนเวลาจับเวลาของ Mini-Mock Exam จาก 12 นาทีเป็น 5 นาที"**
-   - เปิด `src/app/mock/page.tsx` → ค้นหา `12 * 60` (720 วินาที) → เปลี่ยนเป็น `5 * 60`
-5. **อาจารย์สั่ง: "สูตรคำนวณคะแนน TOEIC คาดการณ์คิดยังไง?"**
-   - เปิด `src/lib/scoring.ts` ให้ดูฟังก์ชัน `calculateEstimatedToeic`: เริ่มฐาน A2 ที่ 350 คะแนน บวกเพิ่มตามความแม่นยำ 4 ทักษะ + จำนวนด่านที่ผ่าน + คะแนนสอบจำลองล่าสุด (ปัดเป็นเลขลงท้าย 0 หรือ 5 เหมือนคะแนน TOEIC จริง)
+   - เปิด `src/app/globals.css` → แก้สี `#F26522` ใน `.btn-3d-orange` → กด Save หน้าเว็บเปลี่ยนทันที
+2. **อาจารย์สั่ง: "ลองเพิ่มข้อสอบใหม่เข้าไป 1 ข้อในด่านแรก หรือในมินิเทสวัดระดับ"**
+   - ด่านแรก: เปิด `src/data/questions.ts` ก๊อปปี้ Object ที่ `lessonId: "u1-l1"`
+   - มินิเทสวัดระดับ: เปิด `src/data/placementTest.ts` แล้วเพิ่ม Object ต่อท้ายได้เลย
+3. **อาจารย์สั่ง: "สูตรคำนวณความเข้มข้นรายวัน (Daily Goal) คิดจากอะไร?"**
+   - เปิด `src/lib/scoring.ts` ฟังก์ชัน `calculateRecommendedDailyGoal`: เอา `(เป้าคะแนน - คะแนนปัจจุบัน) ÷ จำนวนวันก่อนสอบ (D-xx)` เพื่อจัดระดับความเข้มข้นเป็น `10 / 15 / 20 / 30 ข้อต่อวัน`
+4. **อาจารย์สั่ง: "ลองเปลี่ยนเป้าคะแนนเริ่มต้น หรือจำนวนข้อต่อวันเริ่มต้น"**
+   - เปิด `src/lib/storage.ts` → แก้ `targetScore: 500` หรือ `dailyGoalQuestions: 15` ใน `DEFAULT_APP_STATE`
+5. **อาจารย์สั่ง: "ลองเปลี่ยนเวลาจับเวลาของ Mini-Mock Exam จาก 12 นาทีเป็น 5 นาที"**
+   - เปิด `src/app/mock/page.tsx` → ค้นหา `12 * 60` → เปลี่ยนเป็น `5 * 60`
+6. **อาจารย์สั่ง: "ลองเพิ่มหัวข้อทฤษฎีใหม่ 1 บทในหน้าความรู้พื้นฐาน"**
+   - เปิด `src/data/theory.ts` → ก๊อปปี้ 1 Object ใน `THEORY_TOPICS` → เปลี่ยน `id`, `titleTh`, `keyPoints` → กด Save หน้า `/theory` อัปเดตทันที
 
 ---
 
 ## 3. คำถามที่อาจารย์มักถามตอนพรีเซนต์ (พร้อมคำตอบสั้นกระชับ)
 
+- **ทำไมต้องมีหน้า Onboarding เลือกวันสอบ + มินิเทส 10 ข้อก่อนเข้าหน้าหลัก?**
+  > เพื่อวัดระดับผู้เรียนแต่ละคนตั้งแต่ต้น (เริ่มจากระดับ A2) หาจุดอ่อน 4 ทักษะด้วย Radar Chart และคำนวณแผนความเข้มข้นรายวันให้เหมาะกับจำนวนวันที่เหลือก่อนสอบ (`D-xx`) โดยยังมีปุ่มข้ามสำหรับคนที่อยากสำรวจหน้าหลักทันที
 - **ทำไมไม่ใช้ไฟล์เสียง MP3 เก็บไว้ในเซิร์ฟเวอร์?**
   > ใช้ Web Speech API ของเบราว์เซอร์ ทำให้ปรับสำเนียง US/UK และปรับความเร็ว `0.8x / 1.0x / 1.2x` ได้แบบไดนามิก ประหยัดพื้นที่และฟรี 100%
-- **ถ้าคนเข้าเล่นแบบ Guest แล้วค่อย Login แต้มจะหายไหม?**
-  > ไม่หายครับ ฟังก์ชัน `mergeGuestIntoCloud` ใน `src/lib/storage.ts` จะดึง XP, ด่านที่ผ่าน และคลังข้อผิดจาก `localStorage` มารวมเข้าบัญชีใน Supabase อัตโนมัติตอน Login
-- **Backend อยู่ตรงไหนใน Next.js?**
-  > อยู่ใน `src/app/api/` (API Routes) และเชื่อมต่อ PostgreSQL + Auth ผ่าน Supabase (`supabase/schema.sql`) โดยใช้ Row Level Security (RLS) ป้องกันไม่ให้ผู้ใช้แก้ข้อมูลของคนอื่นได้
+- **ถ้าคนเข้าเล่นแบบ Guest แล้วค่อย Login Google แต้มจะหายไหม?**
+  > ไม่หายครับ ฟังก์ชัน `mergeGuestIntoCloud` ใน `src/lib/storage.ts` จะโอน XP, วันสอบ, ด่านที่ผ่าน และคลังข้อผิดจาก `localStorage` เข้าบัญชีใน Supabase อัตโนมัติตอน Login
+- **Backend และ Database ทำงานยังไง?**
+  > ใช้ Next.js API Routes (`src/app/api/`) ร่วมกับ Supabase PostgreSQL (`supabase/schema.sql`) ที่เปิด Row Level Security (RLS) ให้ผู้ใช้แก้ไขได้เฉพาะข้อมูลของตัวเอง แต่แชร์คะแนนบน Leaderboard แบบเรียลไทม์ได้

@@ -117,3 +117,89 @@ export function getWeakestSkill(skillStats: Record<SkillType, SkillStat>): {
     labelTh: SKILL_LABELS_TH[weakestSkill],
   };
 }
+
+/**
+ * คำนวณจำนวนวันที่เหลือจนถึงวันสอบ (เช่น 59 สำหรับป้าย D-59)
+ * คืนค่า null หากยังไม่ตั้งวันสอบ หรือ 0 หากถึงวันสอบแล้ว
+ */
+export function calculateDaysUntilExam(examDate?: string): number | null {
+  if (!examDate) return null;
+  const target = new Date(`${examDate}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return null;
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffMs = target.getTime() - todayStart.getTime();
+  return Math.max(0, Math.ceil(diffMs / 86400000));
+}
+
+/**
+ * คำนวณความเข้มข้นรายวัน (Daily Goal) อัตโนมัติจาก (เป้าคะแนน - คะแนนปัจจุบัน) และจำนวนวันที่เหลือก่อนสอบ
+ */
+export function calculateRecommendedDailyGoal(
+  currentScore: number,
+  targetScore: number,
+  daysLeft: number | null
+): {
+  questionsPerDay: number;
+  minutesPerDay: number;
+  intensityLabelTh: string;
+  intensityLevel: "light" | "moderate" | "intense" | "sprint";
+} {
+  const gap = Math.max(0, targetScore - currentScore);
+  const safeDays = daysLeft && daysLeft > 0 ? daysLeft : 60;
+  // คะแนนที่ต้องดันต่อวัน (Score per day)
+  const pointsPerDay = gap / safeDays;
+
+  if (gap <= 30 || pointsPerDay < 2) {
+    return {
+      questionsPerDay: 10,
+      minutesPerDay: 5,
+      intensityLabelTh: "สบายๆ (รักษาฟอร์ม)",
+      intensityLevel: "light",
+    };
+  }
+  if (pointsPerDay < 4.5) {
+    return {
+      questionsPerDay: 15,
+      minutesPerDay: 10,
+      intensityLabelTh: "เข้มข้นปานกลาง (กำลังดี)",
+      intensityLevel: "moderate",
+    };
+  }
+  if (pointsPerDay < 8) {
+    return {
+      questionsPerDay: 20,
+      minutesPerDay: 15,
+      intensityLabelTh: "เข้มข้นสูง (เร่งสปีด)",
+      intensityLevel: "intense",
+    };
+  }
+  return {
+    questionsPerDay: 30,
+    minutesPerDay: 20,
+    intensityLabelTh: "โค้งสุดท้าย (Sprint!)",
+    intensityLevel: "sprint",
+  };
+}
+
+/**
+ * แปลงคะแนนประมาณการเป็นช่วงคะแนน (เช่น 420 -> 390 - 450) แบบแอป Migii
+ */
+export function getEstimatedScoreRange(estimatedToeic: number): {
+  min: number;
+  max: number;
+} {
+  const min = Math.max(10, Math.round((estimatedToeic - 35) / 5) * 5);
+  const max = Math.min(990, Math.round((estimatedToeic + 35) / 5) * 5);
+  return { min, max };
+}
+
+/**
+ * คำนวณคะแนน TOEIC เบื้องต้นจากมินิเทสวัดระดับ 10 ข้อ (ช่วง 150 - 850 ปัดหลัก 5)
+ */
+export function calculatePlacementToeic(score: number, total: number): number {
+  if (total <= 0) return 350;
+  const ratio = Math.max(0, Math.min(1, score / total));
+  const raw = 150 + ratio * 700;
+  return Math.round(raw / 5) * 5;
+}

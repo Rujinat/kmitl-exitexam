@@ -18,9 +18,10 @@ npm run dev
 
 1. สมัครและเข้า [supabase.com](https://supabase.com) (ฟรี ไม่ต้องผูกบัตร) → กด **New project**
 2. ตั้งชื่อ `kmitl-toeic-quest`, ตั้ง Database Password, เลือก Region **Singapore** → กด **Create new project**
-3. สร้างตารางฐานข้อมูล:
+3. สร้างตารางฐานข้อมูล (หรืออัปเดตคอลัมน์ v2):
    - ไปที่เมนู **SQL Editor** (แถบซ้าย) → กด **New query**
    - เปิดไฟล์ `supabase/schema.sql` ในโปรเจกต์ → ก๊อปปี้ทั้งหมดไปวาง → กด **Run**
+   - *(สำหรับคนที่สร้างตาราง v1 ไปแล้ว ให้รันเฉพาะ 5 บรรทัดล่างสุด `Migration v2` ใน `supabase/schema.sql` เพื่อเพิ่มคอลัมน์ `exam_date`, `daily_goal_questions`, `daily_questions_done`, `daily_progress_date`, `onboarding_completed` โดยไม่ลบข้อมูลเดิม)*
 4. เอา API Keys มาใส่ในโปรเจกต์:
    - ไปที่ **Project Settings → API**
    - คัดลอก **Project URL** และ **anon public key**

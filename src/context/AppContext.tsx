@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
-import { AppState, MockAttempt, SkillStat, SkillType } from "@/types";
+import { AppState, MockAttempt, PlacementResult, SkillStat, SkillType } from "@/types";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { calculateStars } from "@/lib/scoring";
 import {
@@ -34,6 +34,16 @@ interface AppContextValue {
   resolveMistake: (questionId: string) => void;
   toggleKnownFlashcard: (flashcardId: string) => void;
   setTargetScore: (score: number) => void;
+  updateStudyPlan: (plan: {
+    examDate?: string;
+    targetScore?: number;
+    dailyGoalQuestions?: number;
+  }) => void;
+  completePlacementTest: (
+    result: PlacementResult,
+    newMistakes: { questionId: string; wrongIndex: number }[]
+  ) => void;
+  skipOnboarding: () => void;
   setGuestName: (name: string) => void;
   refillHearts: () => void;
   loseHeart: () => void;
@@ -216,6 +226,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         const today = getTodayStr();
+        const questionsCount =
+          (skillResults.vocab?.total || 0) +
+          (skillResults.grammar?.total || 0) +
+          (skillResults.reading?.total || 0) +
+          (skillResults.listening?.total || 0);
+        const prevDailyDone =
+          prev.profile.dailyProgressDate === today
+            ? prev.profile.dailyQuestionsDone
+            : 0;
+
         return {
           ...prev,
           profile: {
@@ -224,6 +244,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             weeklyXp: prev.profile.weeklyXp + xpEarned,
             streakDays: computeNextStreak(prev.profile.lastActiveDate, prev.profile.streakDays),
             lastActiveDate: today,
+            dailyQuestionsDone: prevDailyDone + questionsCount,
+            dailyProgressDate: today,
           },
           completedLessons: {
             ...prev.completedLessons,
@@ -288,6 +310,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         const mockXp = Math.max(40, attempt.score * 10);
         const today = getTodayStr();
+        const prevDailyDone =
+          prev.profile.dailyProgressDate === today
+            ? prev.profile.dailyQuestionsDone
+            : 0;
 
         return {
           ...prev,
@@ -297,6 +323,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             weeklyXp: prev.profile.weeklyXp + mockXp,
             streakDays: computeNextStreak(prev.profile.lastActiveDate, prev.profile.streakDays),
             lastActiveDate: today,
+            dailyQuestionsDone: prevDailyDone + attempt.totalQuestions,
+            dailyProgressDate: today,
           },
           skillStats: nextSkills,
           mistakes: Array.from(mistakeMap.values()),
@@ -362,6 +390,96 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [updateState]
   );
+
+  const updateStudyPlan = useCallback(
+    (plan: { examDate?: string; targetScore?: number; dailyGoalQuestions?: number }) => {
+      updateState((prev) => ({
+        ...prev,
+        profile: {
+          ...prev.profile,
+          examDate: plan.examDate !== undefined ? plan.examDate : prev.profile.examDate,
+          targetScore: plan.targetScore !== undefined ? plan.targetScore : prev.profile.targetScore,
+          dailyGoalQuestions:
+            plan.dailyGoalQuestions !== undefined
+              ? plan.dailyGoalQuestions
+              : prev.profile.dailyGoalQuestions,
+        },
+      }));
+    },
+    [updateState]
+  );
+
+  const completePlacementTest = useCallback(
+    (
+      result: PlacementResult,
+      newMistakes: { questionId: string; wrongIndex: number }[]
+    ) => {
+      updateState((prev) => {
+        const today = getTodayStr();
+        const now = new Date().toISOString();
+        const nextSkills: Record<SkillType, SkillStat> = {
+          vocab: {
+            correct: prev.skillStats.vocab.correct + (result.skillStats.vocab?.correct || 0),
+            total: prev.skillStats.vocab.total + (result.skillStats.vocab?.total || 0),
+          },
+          grammar: {
+            correct: prev.skillStats.grammar.correct + (result.skillStats.grammar?.correct || 0),
+            total: prev.skillStats.grammar.total + (result.skillStats.grammar?.total || 0),
+          },
+          reading: {
+            correct: prev.skillStats.reading.correct + (result.skillStats.reading?.correct || 0),
+            total: prev.skillStats.reading.total + (result.skillStats.reading?.total || 0),
+          },
+          listening: {
+            correct: prev.skillStats.listening.correct + (result.skillStats.listening?.correct || 0),
+            total: prev.skillStats.listening.total + (result.skillStats.listening?.total || 0),
+          },
+        };
+
+        const mistakeMap = new Map(prev.mistakes.map((m) => [m.questionId, m]));
+        for (const nm of newMistakes) {
+          mistakeMap.set(nm.questionId, {
+            id: `m-${nm.questionId}`,
+            questionId: nm.questionId,
+            wrongIndex: nm.wrongIndex,
+            resolved: false,
+            createdAt: now,
+          });
+        }
+
+        const prevDailyDone =
+          prev.profile.dailyProgressDate === today
+            ? prev.profile.dailyQuestionsDone
+            : 0;
+        const placementXp = 50 + result.score * 5;
+
+        return {
+          ...prev,
+          profile: {
+            ...prev.profile,
+            onboardingCompleted: true,
+            totalXp: prev.profile.totalXp + placementXp,
+            weeklyXp: prev.profile.weeklyXp + placementXp,
+            streakDays: computeNextStreak(prev.profile.lastActiveDate, prev.profile.streakDays),
+            lastActiveDate: today,
+            dailyQuestionsDone: prevDailyDone + result.total,
+            dailyProgressDate: today,
+          },
+          skillStats: nextSkills,
+          mistakes: Array.from(mistakeMap.values()),
+          placementResult: result,
+        };
+      });
+    },
+    [updateState]
+  );
+
+  const skipOnboarding = useCallback(() => {
+    updateState((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, onboardingCompleted: true },
+    }));
+  }, [updateState]);
 
   const setGuestName = useCallback(
     (name: string) => {
@@ -481,6 +599,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         resolveMistake,
         toggleKnownFlashcard,
         setTargetScore,
+        updateStudyPlan,
+        completePlacementTest,
+        skipOnboarding,
         setGuestName,
         refillHearts,
         loseHeart,

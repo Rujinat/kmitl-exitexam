@@ -23,6 +23,11 @@ create table if not exists public.profiles (
   hearts integer not null default 5,
   estimated_toeic integer not null default 350,
   known_flashcards text[] not null default '{}',
+  exam_date text,
+  daily_goal_questions integer not null default 15,
+  daily_questions_done integer not null default 0,
+  daily_progress_date text not null default to_char(now(), 'YYYY-MM-DD'),
+  onboarding_completed boolean not null default false,
   last_active_date text not null default to_char(now(), 'YYYY-MM-DD'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -191,3 +196,12 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row
   execute function public.handle_new_user();
+
+-- ============================================================================
+-- Migration v2 (สำหรับฐานข้อมูลที่สร้างตารางไปแล้ว — รันซ้ำได้ปลอดภัย 100%)
+-- ============================================================================
+alter table public.profiles add column if not exists exam_date text;
+alter table public.profiles add column if not exists daily_goal_questions integer not null default 15;
+alter table public.profiles add column if not exists daily_questions_done integer not null default 0;
+alter table public.profiles add column if not exists daily_progress_date text not null default to_char(now(), 'YYYY-MM-DD');
+alter table public.profiles add column if not exists onboarding_completed boolean not null default false;

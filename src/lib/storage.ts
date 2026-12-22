@@ -15,6 +15,12 @@ function getTodayDateString(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function getDefaultExamDateString(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 60);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * สถานะเริ่มต้นของแอปสำหรับผู้ใช้แบบ Guest (เข้าเล่นได้ทันทีโดยไม่ต้องล็อกอิน)
  */
@@ -29,6 +35,11 @@ export const DEFAULT_APP_STATE: AppState = {
     streakDays: 1,
     hearts: 5,
     lastActiveDate: getTodayDateString(),
+    examDate: getDefaultExamDateString(),
+    dailyGoalQuestions: 15,
+    dailyQuestionsDone: 0,
+    dailyProgressDate: getTodayDateString(),
+    onboardingCompleted: false,
   },
   completedLessons: {},
   skillStats: {
@@ -81,11 +92,18 @@ export function loadLocalState(): AppState {
     }
 
     const parsed = JSON.parse(raw) as Partial<AppState>;
+    const today = getTodayDateString();
+    const savedProgressDate = parsed.profile?.dailyProgressDate ?? today;
 
     return {
       profile: {
         ...fallback.profile,
         ...(parsed.profile ?? {}),
+        dailyQuestionsDone:
+          savedProgressDate === today
+            ? parsed.profile?.dailyQuestionsDone ?? 0
+            : 0,
+        dailyProgressDate: today,
       },
       completedLessons: parsed.completedLessons ?? {},
       skillStats: {
@@ -101,6 +119,7 @@ export function loadLocalState(): AppState {
       mockAttempts: Array.isArray(parsed.mockAttempts)
         ? parsed.mockAttempts
         : [],
+      placementResult: parsed.placementResult,
     };
   } catch {
     return fallback;
@@ -223,6 +242,8 @@ export async function loadCloudState(
     };
 
     if (profileRow) {
+      const today = getTodayDateString();
+      const cloudProgressDate = profileRow.daily_progress_date ?? today;
       result.profile = {
         id: profileRow.id,
         displayName: profileRow.display_name ?? "KMITL Learner",
@@ -234,7 +255,15 @@ export async function loadCloudState(
         weeklyXp: profileRow.weekly_xp ?? 0,
         streakDays: profileRow.streak_days ?? 1,
         hearts: profileRow.hearts ?? 5,
-        lastActiveDate: profileRow.last_active_date ?? getTodayDateString(),
+        lastActiveDate: profileRow.last_active_date ?? today,
+        examDate: profileRow.exam_date ?? getDefaultExamDateString(),
+        dailyGoalQuestions: profileRow.daily_goal_questions ?? 15,
+        dailyQuestionsDone:
+          cloudProgressDate === today
+            ? profileRow.daily_questions_done ?? 0
+            : 0,
+        dailyProgressDate: today,
+        onboardingCompleted: Boolean(profileRow.onboarding_completed),
       };
     }
 
@@ -265,25 +294,40 @@ export async function syncStateToCloud(
       state.mockAttempts
     );
 
-    // 1. อัปเดตตาราง profiles
-    await supabase.from("profiles").upsert(
+    // 1. อัปเดตตาราง profiles (รองรับทั้ง schema v2 และ fallback v1 หากยังไม่ได้รัน ALTER TABLE)
+    const baseProfilePayload = {
+      id: userId,
+      display_name: state.profile.displayName,
+      avatar_url: state.profile.avatarUrl ?? null,
+      email: state.profile.email ?? null,
+      target_score: state.profile.targetScore,
+      total_xp: state.profile.totalXp,
+      weekly_xp: state.profile.weeklyXp,
+      streak_days: state.profile.streakDays,
+      hearts: state.profile.hearts,
+      estimated_toeic: estimatedToeic,
+      known_flashcards: state.knownFlashcards,
+      last_active_date: state.profile.lastActiveDate,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error: v2Err } = await supabase.from("profiles").upsert(
       {
-        id: userId,
-        display_name: state.profile.displayName,
-        avatar_url: state.profile.avatarUrl ?? null,
-        email: state.profile.email ?? null,
-        target_score: state.profile.targetScore,
-        total_xp: state.profile.totalXp,
-        weekly_xp: state.profile.weeklyXp,
-        streak_days: state.profile.streakDays,
-        hearts: state.profile.hearts,
-        estimated_toeic: estimatedToeic,
-        known_flashcards: state.knownFlashcards,
-        last_active_date: state.profile.lastActiveDate,
-        updated_at: new Date().toISOString(),
+        ...baseProfilePayload,
+        exam_date: state.profile.examDate ?? null,
+        daily_goal_questions: state.profile.dailyGoalQuestions,
+        daily_questions_done: state.profile.dailyQuestionsDone,
+        daily_progress_date: state.profile.dailyProgressDate,
+        onboarding_completed: state.profile.onboardingCompleted,
       },
       { onConflict: "id" }
     );
+
+    if (v2Err) {
+      await supabase
+        .from("profiles")
+        .upsert(baseProfilePayload, { onConflict: "id" });
+    }
 
     // 2. อัปเดตตาราง lesson_progress
     const lessonRows = Object.values(state.completedLessons).map((item) => ({
@@ -472,11 +516,29 @@ export function mergeGuestIntoCloud(
         guestState.profile.hearts ?? 5
       ),
       lastActiveDate: getTodayDateString(),
+      examDate:
+        cloudProfile?.examDate ??
+        guestState.profile.examDate ??
+        getDefaultExamDateString(),
+      dailyGoalQuestions:
+        cloudProfile?.dailyGoalQuestions ??
+        guestState.profile.dailyGoalQuestions ??
+        15,
+      dailyQuestionsDone: Math.max(
+        cloudProfile?.dailyQuestionsDone ?? 0,
+        guestState.profile.dailyQuestionsDone ?? 0
+      ),
+      dailyProgressDate: getTodayDateString(),
+      onboardingCompleted: Boolean(
+        cloudProfile?.onboardingCompleted ||
+          guestState.profile.onboardingCompleted
+      ),
     },
     completedLessons,
     skillStats,
     mistakes: Array.from(mistakeMap.values()),
     knownFlashcards,
     mockAttempts,
+    placementResult: guestState.placementResult,
   };
 }

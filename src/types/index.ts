@@ -60,6 +60,42 @@ export interface UserProfile {
   streakDays: number;
   hearts: number;
   lastActiveDate: string;
+  /** วันสอบเป้าหมายรูปแบบ YYYY-MM-DD (ใช้คำนวณ D-59) */
+  examDate?: string;
+  /** เป้าจำนวนข้อที่ต้องทำต่อวัน (คำนวณจากวันสอบ + เป้าคะแนน หรือปรับเอง) */
+  dailyGoalQuestions: number;
+  /** จำนวนข้อที่ทำไปแล้ววันนี้ */
+  dailyQuestionsDone: number;
+  /** วันที่ของ dailyQuestionsDone (YYYY-MM-DD) */
+  dailyProgressDate: string;
+  /** ผ่านหน้าตั้งค่าเริ่มต้น / มินิเทสวัดระดับแล้วหรือยัง */
+  onboardingCompleted: boolean;
+}
+
+export interface PlacementResult {
+  score: number;
+  total: number;
+  estimatedToeic: number;
+  /** ผลรายข้อ 1–10: true = ตอบถูก, false = ตอบผิด */
+  questionResults: boolean[];
+  skillStats: Record<SkillType, SkillStat>;
+  completedAt: string;
+}
+
+export interface TheoryTopic {
+  id: string;
+  skill: SkillType;
+  level: CefrLevel;
+  titleTh: string;
+  subtitleEn: string;
+  summaryTh: string;
+  keyPoints: {
+    heading: string;
+    detailTh: string;
+    exampleEn: string;
+    exampleTh: string;
+  }[];
+  toeicHackTh: string;
 }
 
 export interface LessonProgress {
@@ -110,4 +146,5 @@ export interface AppState {
   mistakes: MistakeItem[];
   knownFlashcards: string[];
   mockAttempts: MockAttempt[];
+  placementResult?: PlacementResult;
 }

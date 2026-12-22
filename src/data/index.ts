@@ -3,8 +3,17 @@ import { UNITS } from "./units";
 import { QUESTIONS } from "./questions";
 import { MOCK_QUESTIONS } from "./mockExam";
 import { FLASHCARDS } from "./flashcards";
+import { PLACEMENT_QUESTIONS } from "./placementTest";
+import { THEORY_TOPICS } from "./theory";
 
-export { UNITS, QUESTIONS, MOCK_QUESTIONS, FLASHCARDS };
+export {
+  UNITS,
+  QUESTIONS,
+  MOCK_QUESTIONS,
+  FLASHCARDS,
+  PLACEMENT_QUESTIONS,
+  THEORY_TOPICS,
+};
 
 export function getLessonById(id: string): Lesson | undefined {
   for (const unit of UNITS) {
@@ -25,6 +34,7 @@ export function getQuestionsByLessonId(lessonId: string): Question[] {
 export function getQuestionById(id: string): Question | undefined {
   return (
     QUESTIONS.find((q) => q.id === id) ??
-    MOCK_QUESTIONS.find((q) => q.id === id)
+    MOCK_QUESTIONS.find((q) => q.id === id) ??
+    PLACEMENT_QUESTIONS.find((q) => q.id === id)
   );
 }

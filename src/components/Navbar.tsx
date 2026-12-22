@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Map,
+  Home,
   BarChart3,
   Layers,
   ShieldAlert,
@@ -15,24 +15,28 @@ import {
   Zap,
   GraduationCap,
   LogIn,
+  BookOpen,
+  Calendar,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 
 const NAV_ITEMS = [
-  { href: "/", label: "เส้นทางเรียน", shortLabel: "เรียน", icon: Map },
-  { href: "/dashboard", label: "แดชบอร์ด", shortLabel: "สถิติ", icon: BarChart3 },
-  { href: "/flashcards", label: "แฟลชการ์ด", shortLabel: "คำศัพท์", icon: Layers },
-  { href: "/mistakes", label: "คลังข้อผิด", shortLabel: "จุดอ่อน", icon: ShieldAlert, hasMistakeBadge: true },
-  { href: "/mock", label: "Mini-Mock", shortLabel: "สอบจำลอง", icon: Timer },
-  { href: "/leaderboard", label: "อันดับ", shortLabel: "อันดับ", icon: Trophy },
+  { href: "/", label: "หน้าหลัก", shortLabel: "หน้าหลัก", icon: Home, mobile: true },
+  { href: "/mock", label: "การสอบ (Mini-Mock)", shortLabel: "การสอบ", icon: Timer, mobile: true },
+  { href: "/theory", label: "ทฤษฎีความรู้", shortLabel: "ทฤษฎี", icon: BookOpen, mobile: true },
+  { href: "/leaderboard", label: "Leaderboard", shortLabel: "อันดับ", icon: Trophy, mobile: true },
+  { href: "/onboarding", label: "แผนสอบ & วัดระดับ", shortLabel: "แผนสอบ", icon: Calendar, mobile: true },
+  { href: "/dashboard", label: "แดชบอร์ดสถิติ", shortLabel: "สถิติ", icon: BarChart3, mobile: false },
+  { href: "/flashcards", label: "แฟลชการ์ดศัพท์", shortLabel: "คำศัพท์", icon: Layers, mobile: false },
+  { href: "/mistakes", label: "คลังข้อผิด", shortLabel: "จุดอ่อน", icon: ShieldAlert, hasMistakeBadge: true, mobile: false },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
   const { state, openAuthModal } = useApp();
 
-  // ซ่อน Navbar ในหน้าทำแบบฝึกหัดเพื่อให้โฟกัสเต็มจอแบบ Duolingo
-  if (pathname?.startsWith("/learn/")) {
+  // ซ่อน Navbar ในหน้าทำแบบฝึกหัดและหน้า Onboarding เพื่อให้โฟกัสเต็มจอ
+  if (pathname?.startsWith("/learn/") || pathname === "/onboarding") {
     return null;
   }
 
@@ -173,9 +177,9 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* ===== MOBILE BOTTOM NAVIGATION ===== */}
+      {/* ===== MOBILE BOTTOM NAVIGATION (5 แท็บหลักสไตล์รูปที่ 1) ===== */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-slate-200/90 px-1 py-1.5 flex items-center justify-around">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => item.mobile).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
           return (
