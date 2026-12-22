@@ -11,6 +11,7 @@ type FilterType = "ALL" | CefrLevel | "UNLEARNED";
 
 const FILTERS: { key: FilterType; label: string }[] = [
   { key: "ALL", label: "ทั้งหมด" },
+  { key: "A1", label: "A1 (เริ่มต้น)" },
   { key: "A2", label: "A2" },
   { key: "A2+", label: "A2+" },
   { key: "B1", label: "B1" },
@@ -77,7 +78,7 @@ export default function FlashcardsPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 text-[#F26522] text-xs font-extrabold mb-1.5">
               <Layers className="w-3.5 h-3.5" />
-              <span>64 High-Frequency TOEIC Vocabulary</span>
+              <span>{FLASHCARDS.length} High-Frequency TOEIC Vocabulary (A1 → B1+)</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-800">แฟลชการ์ดคำศัพท์ TOEIC</h1>
           </div>

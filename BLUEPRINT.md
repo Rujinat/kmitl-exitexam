@@ -112,3 +112,10 @@
 - รัน `npm run build` ตรวจสอบผ่าน 100% ทุกเส้นทาง
 - Commit & Push Sync ทั้ง 3 Branch (`main`, `backend`, `frontend`) เพื่อให้เว็บจริงอัปเดตและเพื่อน `git pull origin frontend` ได้โดยไม่ชนกัน
 
+### 8.6 แพตช์ v3.1 (แก้บั๊กไมค์ + เพิ่มคำศัพท์ระดับ A1)
+- **แก้อะไร**:
+  1. `src/components/SpeakingRecorder.tsx`: เรียก `navigator.mediaDevices.getUserMedia({ audio: true })` ก่อน `recognition.start()` และแยกข้อความแจ้งเตือนตาม `event.error` (`not-allowed`, `audio-capture`, `no-speech`, `network`)
+  2. `src/types/index.ts`, `src/data/flashcards.ts`, `src/app/flashcards/page.tsx`: เพิ่มระดับ **`A1`** (20 คำพื้นฐาน รวมเป็น **84 คำ**: `A1 → A2 → A2+ → B1 → B1+`) พร้อมแท็บกรอง `A1 (เริ่มต้น)`
+  3. `src/app/page.tsx`: แก้ข้อความการ์ดข้อสอบ `16 ข้อ` → `20 ข้อ`
+- **แก้ทำไม**: ให้ป๊อปอัพขอสิทธิ์ไมโครโฟนเด้งชัดเจนบนเบราว์เซอร์และแจ้งสาเหตุ error ตรงจุด + ให้ผู้เรียนไต่ระดับคำศัพท์จากง่ายสุด (`A1`) ขึ้นไปอย่างเป็นธรรมชาติ
+

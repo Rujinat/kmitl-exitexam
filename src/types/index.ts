@@ -5,7 +5,7 @@ export type SkillType =
   | "listening"
   | "speaking"
   | "writing";
-export type CefrLevel = "A2" | "A2+" | "B1" | "B1+";
+export type CefrLevel = "A1" | "A2" | "A2+" | "B1" | "B1+";
 
 export interface LessonStudyGuide {
   titleTh: string;

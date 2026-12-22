@@ -25,12 +25,15 @@ interface SpeechRecognitionResultLike {
 interface SpeechRecognitionEventLike {
   results: ArrayLike<SpeechRecognitionResultLike>;
 }
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
 interface SpeechRecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -138,7 +141,7 @@ export default function SpeakingRecorder({
     speakText(targetText, accent, 0.9, () => setIsPlayingSample(false));
   };
 
-  const handleToggleRecord = () => {
+  const handleToggleRecord = async () => {
     if (disabled) return;
     setMicError(null);
 
@@ -157,13 +160,45 @@ export default function SpeakingRecorder({
     if (!SpeechRec) {
       setSupported(false);
       setUseTypingFallback(true);
-      setMicError("เบราว์เซอร์นี้ไม่รองรับการอัดเสียง กรุณาพิมพ์ประโยคแทนด้านล่าง");
+      setMicError("เบราว์เซอร์นี้ไม่รองรับการอัดเสียง (แนะนำใช้ Chrome/Edge) — พิมพ์ประโยคแทนได้ด้านล่าง");
       return;
     }
 
     stopSpeaking();
     setIsPlayingSample(false);
 
+    // 1) ขอสิทธิ์ไมโครโฟนผ่าน getUserMedia ก่อนเพื่อให้เบราว์เซอร์เด้งป๊อปอัพขออนุญาตชัดเจน
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // ปิด track ชั่วคราวทันที แล้วส่งไม้ต่อให้ SpeechRecognition
+        stream.getTracks().forEach((track) => track.stop());
+      } catch (err) {
+        const errName = err instanceof DOMException ? err.name : "";
+        setIsRecording(false);
+        setUseTypingFallback(true);
+        if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+          setMicError(
+            "ไมค์ถูกบล็อกอยู่ — กดไอคอนรูปแม่กุญแจ/ตั้งค่าข้างช่อง URL ด้านบน แล้วเปลี่ยน Microphone เป็น Allow จากนั้นลองกดใหม่ (หรือพิมพ์แทนได้ด้านล่าง)"
+          );
+        } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+          setMicError(
+            "ไม่พบไมโครโฟนในอุปกรณ์นี้ — ลองเสียบไมค์/หูฟัง หรือพิมพ์ประโยคแทนได้ด้านล่าง"
+          );
+        } else if (errName === "NotReadableError" || errName === "TrackStartError") {
+          setMicError(
+            "ไมโครโฟนกำลังถูกแอปอื่นใช้งานอยู่ — ปิดแอปที่ใช้ไมค์แล้วลองใหม่อีกครั้ง"
+          );
+        } else {
+          setMicError(
+            "เปิดไมโครโฟนไม่สำเร็จ กรุณาตรวจสอบสิทธิ์ไมค์ในเบราว์เซอร์ หรือพิมพ์ประโยคแทนด้านล่าง"
+          );
+        }
+        return;
+      }
+    }
+
+    // 2) เริ่มฟังเสียงด้วย Web Speech Recognition API
     try {
       const recognition = new SpeechRec();
       recognition.lang = accent === "en-GB" ? "en-GB" : "en-US";
@@ -178,9 +213,31 @@ export default function SpeakingRecorder({
         setTranscript(parts.join(" ").trim());
       };
 
-      recognition.onerror = () => {
+      recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
         setIsRecording(false);
-        setMicError("ไม่สามารถเข้าถึงไมโครโฟนได้ ลองอนุญาตไมค์หรือสลับไปพิมพ์ประโยคแทน");
+        const code = event?.error || "";
+        if (code === "aborted") {
+          return;
+        }
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          setUseTypingFallback(true);
+          setMicError(
+            "เบราว์เซอร์ไม่อนุญาตให้ใช้ระบบรับเสียง — กดตั้งค่าข้างช่อง URL อนุญาตไมค์ หรือเปิดด้วย Google Chrome / Microsoft Edge"
+          );
+        } else if (code === "audio-capture") {
+          setUseTypingFallback(true);
+          setMicError("จับสัญญาณเสียงจากไมค์ไม่ได้ — ตรวจสอบว่าเสียบไมค์แล้ว หรือสลับไปพิมพ์แทน");
+        } else if (code === "no-speech") {
+          setMicError("ไม่ได้ยินเสียงพูด — ลองกดพูดใหม่และพูดใกล้ไมค์ขึ้นอีกนิดครับ");
+        } else if (code === "network") {
+          setUseTypingFallback(true);
+          setMicError(
+            "เชื่อมต่อบริการแปลงเสียงไม่ได้ (Brave หรือบางเครือข่ายมักบล็อกบริการนี้ — แนะนำใช้ Chrome/Edge หรือพิมพ์แทนด้านล่าง)"
+          );
+        } else {
+          setUseTypingFallback(true);
+          setMicError(`รับเสียงไม่สำเร็จ (${code || "unknown"}) — ลองอีกครั้งหรือพิมพ์ประโยคแทนด้านล่าง`);
+        }
       };
 
       recognition.onend = () => {
@@ -193,7 +250,8 @@ export default function SpeakingRecorder({
       recognition.start();
     } catch {
       setIsRecording(false);
-      setMicError("เริ่มอัดเสียงไม่สำเร็จ กรุณาลองอีกครั้งหรือใช้โหมดพิมพ์แทน");
+      setUseTypingFallback(true);
+      setMicError("เริ่มอัดเสียงไม่สำเร็จ กรุณาลองอีกครั้งหรือใช้โหมดพิมพ์แทนด้านล่าง");
     }
   };
 

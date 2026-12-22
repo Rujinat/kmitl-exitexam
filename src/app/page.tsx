@@ -579,7 +579,7 @@ export default function HomePage() {
                   <div>
                     <div className="text-sm font-black text-slate-800">ข้อสอบ</div>
                     <div className="text-xs text-slate-400 mt-0.5">
-                      Mini-Mock จับเวลา 16 ข้อ
+                      Mini-Mock จับเวลา 20 ข้อ
                     </div>
                   </div>
                 </Link>
