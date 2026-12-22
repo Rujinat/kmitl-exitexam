@@ -384,3 +384,43 @@ alter table public.skill_stats add constraint skill_stats_skill_check
   > Speaking ใช้ **Web Speech Recognition API** ในเบราว์เซอร์แปลงเสียงเป็นข้อความแล้วคำนวณ `% Word Match` เทียบประโยคเป้าหมาย (มีช่องพิมพ์สำรองหากอุปกรณ์ไม่มีไมค์) ส่วน Writing ใช้ **Keyword & Word-Count Rubric** ตรวจโครงสร้างและคำสำคัญสดแบบเรียลไทม์ พร้อม Sample Answer ให้เทียบ
 - **22. ถ้าผู้ใช้มีข้อมูล 4 ทักษะเก่าในเครื่องอยู่แล้ว จะพังเมื่ออัปเป็น 6 ทักษะไหม?**
   > ไม่พังครับ `loadLocalState()` และ `mergeGuestIntoCloud()` เติมค่าเริ่มต้น `{ correct: 0, total: 0 }` ให้ `speaking` และ `writing` อัตโนมัติ (Backward-compatible 100%)
+
+---
+
+# ภาคผนวก 2: อัปเดต v3.1 & บทเสริม Responsive Web Design (สำหรับคนเริ่มจาก 0)
+
+## 1. อัปเดตล่าสุด v3.1 (`22fdef8`) — แก้อะไร & ทำไม
+| ไฟล์ | สิ่งที่แก้ | เหตุผลที่แก้ |
+|---|---|---|
+| `src/components/SpeakingRecorder.tsx` | เรียก `navigator.mediaDevices.getUserMedia({ audio: true })` ก่อน `recognition.start()` และแยกข้อความแจ้งเตือนตาม `event.error` (`not-allowed`, `audio-capture`, `no-speech`, `network`) | ให้เบราว์เซอร์เด้งป๊อปอัพขออนุญาตไมค์ชัดเจนและแจ้งสาเหตุจริง (หมายเหตุ: บน Windows หากไม่ได้เสียบหูฟัง ให้เช็ก `Win+I → System → Sound → Input` ว่าเลือกไมค์โน้ตบุ๊กแล้ว หรือใช้ช่องพิมพ์สำรองได้) |
+| `src/types/index.ts`, `src/data/flashcards.ts`, `src/app/flashcards/page.tsx` | เพิ่มระดับ **`A1`** ใน `CefrLevel`, เพิ่ม **20 คำศัพท์พื้นฐานระดับ A1** (`office`, `meeting`, `email`, `price`, `pay`, `ticket`, `ready` ฯลฯ) และเพิ่มแท็บกรอง **`A1 (เริ่มต้น)`** — รวมเป็น **84 คำ** (`A1 → A2 → A2+ → B1 → B1+`) | เดิมเริ่มที่ A2 บางคำใกล้เคียง B1 ทำให้ผู้เริ่มต้นไต่ระดับยากเกินไป |
+| `src/app/page.tsx` | แก้ป้ายการ์ดข้อสอบ `Mini-Mock จับเวลา 16 ข้อ` → **`20 ข้อ`** | ให้ตรงกับจำนวนข้อจริงหลังเพิ่ม Speaking 2 ข้อ + Writing 2 ข้อใน `mockExam.ts` |
+
+## 2. สรุปยอดตัวเลขคลังข้อมูลล่าสุดของโปรเจกต์ (v3.1)
+- **Units / Lessons**: **4 Units × 6 ด่าน = 24 ด่าน** (ทุกด่านมี **`studyGuide` Mini-Lesson 1 นาที**)
+- **Questions (`src/data/questions.ts`)**: **120 ข้อ** (Vocab 20, Grammar 20, Listening 20, Reading 20, Speaking 20, Writing 20)
+- **Placement Mini-Test (`src/data/placementTest.ts`)**: **10 ข้อ** (ใช้ใน `/onboarding`)
+- **Mini-Mock Exam (`src/data/mockExam.ts`)**: **20 ข้อ** (6 ทักษะครบชุด)
+- **Flashcards (`src/data/flashcards.ts`)**: **84 คำ** (`A1: 20, A2: 16, A2+: 16, B1: 16, B1+: 16`)
+- **Theory Topics (`src/data/theory.ts`)**: **10 บท** (รวม `V. to be & S-V Agreement`, `Pronouns & Articles`, Speaking & Writing Strategies)
+
+## 3. ทำไมลิงก์เดียวเปิดได้ทั้งมือถือ, iPad และคอม? (Responsive Web Design 101)
+เว็บสมัยใหม่ไม่สร้างแยก 3 เว็บ แต่ใช้ **1 โค้ดที่ปรับเลย์เอาต์เองตามความกว้างหน้าจอ** ด้วย 4 หลักการ:
+1. **Breakpoints (จุดตัดขนาดจอใน Tailwind CSS)**:
+   - ค่าเริ่มต้น = **มือถือ** (`< 640px`), `sm:` = `≥ 640px`, `md:` = **iPad แนวตั้ง** (`≥ 768px`), `lg:` = **iPad แนวนอน / คอมพิวเตอร์** (`≥ 1024px`)
+   - *ตัวอย่างจริงในโค้ดเรา*: `hidden lg:flex` (แสดง Sidebar ด้านซ้ายเฉพาะจอคอม) คู่กับ `lg:hidden` (แสดงแถบล่างเฉพาะมือถือ/iPad) และ `grid lg:grid-cols-12` (มือถือซ้อน 1 คอลัมน์, คอมแบ่งซ้าย 7 : ขวา 5)
+2. **Mobile-First**: ออกแบบให้จอเล็กสุด (`~375px`) กดง่ายไม่ล้นจอก่อน แล้วค่อยเติม `md:` / `lg:` ขยายเป็นหลายคอลัมน์
+3. **Fluid Layout**: ใช้ `w-full max-w-5xl` + CSS Grid/Flexbox แทนความกว้างพิกเซลตายตัว ทำให้หมุนจอแนวตั้ง/แนวนอนแล้วไม่พัง
+4. **Viewport Meta Tag**: Next.js ใส่ `<meta name="viewport" content="width=device-width, initial-scale=1">` ให้อัตโนมัติ
+
+*วิธีทดสอบทุกเครื่องในคอม (3 วินาที):* เปิดเว็บใน Chrome/Edge → กด **`F12`** → กด **`Ctrl + Shift + M`** → สลับดู `iPhone`, `iPad Air`, และกดหมุนจอ (Rotate) ได้ทันที!
+
+## 4. ทำไมต้องรัน SQL เฉพาะตอนเปลี่ยนโครงสร้างตาราง?
+- โค้ด (GitHub → Vercel) แยกจากฐานข้อมูล (Supabase PostgreSQL) เพื่อความปลอดภัยไม่ให้โค้ดบั๊กลบข้อมูลผู้ใช้จริงหาย
+- **แก้หน้าเว็บ, สี, ข้อสอบ, ทฤษฎี, สูตร, แก้บั๊ก → ไม่ต้องรัน SQL เลย!**
+- รันเฉพาะตอนเปลี่ยน Schema เท่านั้น: v1 (สร้าง 5 ตาราง), v2 (เพิ่มคอลัมน์แผนสอบ), v3 (ขยาย `CHECK` ให้รับ `speaking`/`writing`) — หลังจากนี้แทบไม่ต้องรัน SQL อีกแล้ว
+
+## 5. แผนงานรอบถัดไป (Pending — รอทำ `/grill-me`)
+- [ ] **Responsive มือถือ & iPad Bottom Bar**: ออกแบบเมนูมือถือ/iPad ให้ไม่เบียดและมี Leaderboard ครบ
+- [ ] **ระบบจูงใจให้ Login (Login Incentives)**: เช่น Welcome Bonus `+100 XP`, Streak Freeze, ป้าย/อันดับรวมคณะ KMITL, Soft Gate (Guest ลอง Unit 1 / Login ปลดล็อกครบ), หรือ Smart Contextual Nudges
+- [ ] **ตรวจสอบ PR จากเพื่อน (`frontend`)**: หลังเพื่อนนำ `docs/FRONTEND_HANDOFF_V3.md` ไปแต่งสวยต่อแล้ว
