@@ -50,11 +50,11 @@ create table if not exists public.lesson_progress (
 );
 
 -- ----------------------------------------------------------------------------
--- 3. ตาราง skill_stats: เก็บสถิติความแม่นยำแยก 4 ทักษะ (vocab, grammar, reading, listening)
+-- 3. ตาราง skill_stats: เก็บสถิติความแม่นยำแยก 6 ทักษะ (vocab, grammar, reading, listening, speaking, writing)
 -- ----------------------------------------------------------------------------
 create table if not exists public.skill_stats (
   user_id uuid not null references auth.users(id) on delete cascade,
-  skill text not null check (skill in ('vocab', 'grammar', 'reading', 'listening')),
+  skill text not null check (skill in ('vocab', 'grammar', 'reading', 'listening', 'speaking', 'writing')),
   correct integer not null default 0 check (correct >= 0),
   total integer not null default 0 check (total >= 0),
   updated_at timestamptz not null default now(),
@@ -205,3 +205,10 @@ alter table public.profiles add column if not exists daily_goal_questions intege
 alter table public.profiles add column if not exists daily_questions_done integer not null default 0;
 alter table public.profiles add column if not exists daily_progress_date text not null default to_char(now(), 'YYYY-MM-DD');
 alter table public.profiles add column if not exists onboarding_completed boolean not null default false;
+
+-- ============================================================================
+-- Migration v3 (ขยายระบบเป็น 6 ทักษะ: เพิ่ม speaking & writing — รันซ้ำได้ปลอดภัย 100%)
+-- ============================================================================
+alter table public.skill_stats drop constraint if exists skill_stats_skill_check;
+alter table public.skill_stats add constraint skill_stats_skill_check
+  check (skill in ('vocab', 'grammar', 'reading', 'listening', 'speaking', 'writing'));

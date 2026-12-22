@@ -65,3 +65,20 @@
   > ไม่หายครับ ฟังก์ชัน `mergeGuestIntoCloud` ใน `src/lib/storage.ts` จะโอน XP, วันสอบ, ด่านที่ผ่าน และคลังข้อผิดจาก `localStorage` เข้าบัญชีใน Supabase อัตโนมัติตอน Login
 - **Backend และ Database ทำงานยังไง?**
   > ใช้ Next.js API Routes (`src/app/api/`) ร่วมกับ Supabase PostgreSQL (`supabase/schema.sql`) ที่เปิด Row Level Security (RLS) ให้ผู้ใช้แก้ไขได้เฉพาะข้อมูลของตัวเอง แต่แชร์คะแนนบน Leaderboard แบบเรียลไทม์ได้
+
+---
+
+## 4. Changelog & จุดแก้สดเพิ่มสำหรับ Blueprint v3 (เขียนต่อท้ายไม่ลบของเดิม)
+
+- **สิ่งที่เพิ่มใน v3**:
+  - ขยายจาก 4 → **6 ทักษะเต็มระบบ** (`listening / reading / grammar / vocab / speaking / writing`) + **Radar Chart 6 แฉก** + **Migration v3** ใน `supabase/schema.sql`
+  - **ทฤษฎีเพิ่มเป็น 10 บท** (เพิ่ม `V. to be & S-V Agreement`, `Pronouns & Articles`, กลยุทธ์ Speaking/Writing)
+  - **24 ด่าน (120 ข้อ) + Mini-Lesson 1 นาที (`studyGuide`)** ก่อนเริ่มทำข้อสอบทุกด่าน และหน้าเลือก Session `/practice/[skill]`
+  - **SpeakingRecorder** (ไมค์ Web Speech Recognition + พิมพ์สำรอง) & **WritingBox** (ตรวจ Keywords + จำนวนคำสด) — ฟรี 100%
+  - คืน **Leaderboard** บน Desktop Sidebar และหน้าแรก `/`, เก็บ Mock Exam Suite ของเพื่อน (`8edc339`) ไว้ครบ (รองรับ 20 ข้อ 6 ทักษะ), คงการล็อก `/onboarding` แต่เพิ่ม Modal แก้วันสอบ/เป้าคะแนนบน `/` และ `/dashboard`
+  - *หมายเหตุ*: ยังไม่รื้อ Mobile/iPad Bottom Bar (รอ Grill Me รอบถัดไป)
+- **โจทย์แก้สดเพิ่ม (v3)**:
+  - **เปลี่ยนเกณฑ์ผ่านการพูด (60%)**: เปิด `src/components/SpeakingRecorder.tsx` → ค้นหา `matchPercent >= 60`
+  - **เปลี่ยนคำสำคัญ/จำนวนคำในด่านเขียน**: เปิด `src/data/questions.ts` → แก้ `writingKeywords` หรือ `writingMinWords` ของข้อ `q-u*-l6-*`
+  - **แก้เนื้อหาบทเรียน Mini-Lesson ก่อนเข้าด่าน**: เปิด `src/data/units.ts` → แก้ฟิลด์ `studyGuide` ของด่านนั้น
+  - **แก้บทเรียน `V. to be`**: เปิด `src/data/theory.ts` → ค้นหา `id: "theory-v-to-be"`

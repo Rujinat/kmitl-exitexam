@@ -1,4 +1,4 @@
-import type { Lesson, Question, Unit } from "@/types";
+import type { Lesson, Question, SkillType, TheoryTopic, Unit } from "@/types";
 import { UNITS } from "./units";
 import { QUESTIONS } from "./questions";
 import { MOCK_QUESTIONS } from "./mockExam";
@@ -37,4 +37,22 @@ export function getQuestionById(id: string): Question | undefined {
     MOCK_QUESTIONS.find((q) => q.id === id) ??
     PLACEMENT_QUESTIONS.find((q) => q.id === id)
   );
+}
+
+export function getLessonsBySkill(
+  skill: SkillType,
+): { unit: Unit; lesson: Lesson }[] {
+  const results: { unit: Unit; lesson: Lesson }[] = [];
+  for (const unit of UNITS) {
+    for (const lesson of unit.lessons) {
+      if (lesson.skill === skill) {
+        results.push({ unit, lesson });
+      }
+    }
+  }
+  return results;
+}
+
+export function getTheoryBySkill(skill: SkillType): TheoryTopic[] {
+  return THEORY_TOPICS.filter((topic) => topic.skill === skill);
 }

@@ -24,16 +24,25 @@ import {
   Sparkles,
   History,
   MinusCircle,
+  Mic,
+  PenLine,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { MOCK_QUESTIONS, QUESTIONS, PLACEMENT_QUESTIONS, UNITS } from "@/data";
-import { calculateEstimatedToeic, getSkillAccuracy } from "@/lib/scoring";
+import { calculateEstimatedToeic, createEmptySkillStats, getSkillAccuracy } from "@/lib/scoring";
 import { playClick, playLevelUp, stopSpeaking } from "@/lib/sound";
-import type { Question, SkillStat, SkillType } from "@/types";
+import type { Question, SkillType } from "@/types";
 import ListeningPlayer from "@/components/ListeningPlayer";
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"] as const;
-const ALL_SKILLS: SkillType[] = ["listening", "reading", "grammar", "vocab"];
+const ALL_SKILLS: SkillType[] = [
+  "listening",
+  "reading",
+  "grammar",
+  "vocab",
+  "speaking",
+  "writing",
+];
 const SUITE_STORAGE_KEY = "kmitl-mock-suite-history-v1";
 
 // เวลาเฉลี่ยต่อข้อให้สมดุลตามทักษะจริงของข้อสอบ TOEIC
@@ -42,6 +51,8 @@ const SECONDS_PER_SKILL: Record<SkillType, number> = {
   grammar: 40, // Part 5-6 ไวยากรณ์ ~40 วิ/ข้อ
   listening: 45, // Part 2-4 ฟัง + เผื่อฟังซ้ำ ~45 วิ/ข้อ
   reading: 75, // Part 7 อ่านบทความ ~75 วิ/ข้อ
+  speaking: 45, // Speaking ~45 วิ/ข้อ
+  writing: 60, // Writing ~60 วิ/ข้อ
 };
 
 const SKILL_META: Record<
@@ -87,6 +98,22 @@ const SKILL_META: Record<
     barCls: "bg-amber-500",
     icon: Languages,
   },
+  speaking: {
+    labelEn: "Speaking",
+    labelTh: "การพูด",
+    short: "S",
+    badgeCls: "bg-orange-50 text-[#D85315] border-orange-200",
+    barCls: "bg-[#F26522]",
+    icon: Mic,
+  },
+  writing: {
+    labelEn: "Writing",
+    labelTh: "การเขียน",
+    short: "W",
+    badgeCls: "bg-rose-50 text-rose-700 border-rose-200",
+    barCls: "bg-rose-500",
+    icon: PenLine,
+  },
 };
 
 type ExamMode = "full" | "mini";
@@ -123,10 +150,10 @@ function calcBalancedSeconds(questions: Question[]): number {
 function countBySkill(questions: Question[]): Record<SkillType, number> {
   return questions.reduce<Record<SkillType, number>>(
     (acc, q) => {
-      acc[q.skill] += 1;
+      acc[q.skill] = (acc[q.skill] ?? 0) + 1;
       return acc;
     },
-    { listening: 0, reading: 0, grammar: 0, vocab: 0 }
+    { listening: 0, reading: 0, grammar: 0, vocab: 0, speaking: 0, writing: 0 }
   );
 }
 
@@ -258,7 +285,7 @@ export default function MiniMockPage() {
     estimatedToeic: number;
     timeSpentSec: number;
     allottedSec: number;
-    breakdown: Record<SkillType, SkillStat>;
+    breakdown: Record<SkillType, ReturnType<typeof createEmptySkillStats>[SkillType]>;
   } | null>(null);
 
   const submitExam = useCallback(() => {
@@ -268,12 +295,7 @@ export default function MiniMockPage() {
     let score = 0;
     let wrongCount = 0;
     let unansweredCount = 0;
-    const breakdown: Record<SkillType, SkillStat> = {
-      vocab: { correct: 0, total: 0 },
-      grammar: { correct: 0, total: 0 },
-      reading: { correct: 0, total: 0 },
-      listening: { correct: 0, total: 0 },
-    };
+    const breakdown = createEmptySkillStats();
     const mistakes: { questionId: string; wrongIndex: number }[] = [];
     const autoExpand: Record<string, boolean> = {};
 
@@ -465,7 +487,7 @@ export default function MiniMockPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">
-                ครบ 4 ทักษะ (L / R / G / V) ชุดละ 10–20 ข้อ ประเมินคะแนน TOEIC 10–990
+                ครบ 6 ทักษะ (L / R / G / V / S / W) ประเมินคะแนน TOEIC 10–990
               </p>
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#F26522] pt-0.5">
                 <Clock className="w-3.5 h-3.5" />
@@ -558,7 +580,8 @@ export default function MiniMockPage() {
                 <span>
                   เกณฑ์เวลาสมดุล: ศัพท์ {SECONDS_PER_SKILL.vocab} วิ • ไวยากรณ์{" "}
                   {SECONDS_PER_SKILL.grammar} วิ • ฟัง {SECONDS_PER_SKILL.listening} วิ • อ่าน{" "}
-                  {SECONDS_PER_SKILL.reading} วิ/ข้อ
+                  {SECONDS_PER_SKILL.reading} วิ • พูด {SECONDS_PER_SKILL.speaking} วิ • เขียน{" "}
+                  {SECONDS_PER_SKILL.writing} วิ/ข้อ
                 </span>
               </div>
             )}

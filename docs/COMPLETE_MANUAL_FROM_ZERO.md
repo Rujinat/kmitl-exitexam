@@ -351,7 +351,36 @@ alter table public.profiles add column if not exists onboarding_completed boolea
 ---
 
 > **เช็กลิสต์ก่อนวันพรีเซนต์ 1 วัน:**
-> - [ ] รัน SQL Migration v2 (5 บรรทัด) ใน Supabase SQL Editor เรียบร้อย
+> - [ ] รัน SQL Migration v2 (5 บรรทัด) และ Migration v3 (3 บรรทัด) ใน Supabase SQL Editor เรียบร้อย
 > - [ ] ทดสอบเข้า `https://kmitl-exitexam.vercel.app` ในโหมด Incognito (ไม่ระบุตัวตน) เพื่อเทสหน้า Onboarding + มินิเทส 10 ข้อ + กด Login Google + ดูชื่อขึ้น Leaderboard
 > - [ ] ทดสอบรัน `npm run dev` บน `localhost:3000` เผื่อเน็ตห้องเรียนมีปัญหา
 > - [ ] เปิดแท็บ `supabase.com`, `github.com/Rujinat/kmitl-exitexam` และ `VS Code` เตรียมไว้เผื่ออาจารย์ขอดูโค้ดหรือสั่งแก้สดหน้างาน!
+
+---
+
+# ภาคผนวก: บันทึกการอัปเกรด Blueprint v3 (เขียนต่อท้ายไม่ลบประวัติเดิม)
+
+## สิ่งที่เปลี่ยนแปลงจาก v2 → v3 และเหตุผล (Why)
+| หัวข้อ | สิ่งที่แก้ / เพิ่มใหม่ | ทำไมถึงแก้ |
+|---|---|---|
+| **Merge `8edc339` จากเพื่อน** | รวม Mock Exam Suite (`src/app/mock/page.tsx`) และการล็อก `/onboarding` เข้า `main` | เก็บผลงานเพื่อนไว้ครบ 100% โดยไม่เกิด Merge Conflict |
+| **6 ทักษะเต็มระบบ** | ขยาย `SkillType` เพิ่ม **`speaking`** และ **`writing`** ครบทั้ง `types`, `scoring`, `storage`, `AppContext`, `schema.sql` (+ Migration v3), `RadarChart` & `ScoreGaugeRadar` (6 แฉก) | เพื่อนต้องการฝึกครบทุกพาร์ท TOEIC รวมถึง Speaking & Writing |
+| **Interactive Speaking & Writing (ฟรี 100%)** | สร้าง `src/components/SpeakingRecorder.tsx` (Web Speech Recognition ตรวจ `% Word Match` + ช่องพิมพ์สำรอง) และ `src/components/WritingBox.tsx` (ตรวจ Keywords + จำนวนคำสด + เฉลยตัวอย่าง) | ให้ฝึกพูดและเขียนได้จริงโดยไม่เสียค่า API และยังสลับเป็นโหมดเลือกช้อยส์สำรองได้ |
+| **Session เรียนก่อนทำโจทย์** | เพิ่มหน้าเลือก Session `/practice/[skill]` + ขยาย `units.ts` เป็น **24 ด่าน** โดยทุกด่านมี **`studyGuide` (Mini-Lesson 1 นาที)** ที่แสดงใน `/learn/[lessonId]` ก่อนเริ่มทำโจทย์ | ตอบโจทย์คำแนะนำอาจารย์ที่ต้องการให้มี "ส่วนสอนเนื้อหา" ก่อนทำแบบฝึกหัด |
+| **คลังเนื้อหาใหม่** | เพิ่ม `V. to be & S-V Agreement`, `Pronouns & Articles`, `Speaking Strategies`, `Writing Strategies` ใน `theory.ts` (รวม **10 บท**), ข้อสอบรวม **120 ข้อ**, Mock Exam รวม **20 ข้อ** | เพิ่มพื้นฐาน Grammar ที่เพื่อนขอ และรองรับ 6 ทักษะครบชุด |
+| **Leaderboard & Edit Plan** | คืนปุ่ม **Leaderboard 🏆** บน Desktop Sidebar และหน้าแรก `/`, คงการล็อกมินิเทสครั้งแรกของเพื่อนไว้ แต่เพิ่มป๊อปอัปแก้วันสอบ/เป้าคะแนนบน `/` และ `/dashboard` | ให้แข่งขันสดบนบอร์ดได้ และยังแก้แผนสอบได้ตลอดเวลา |
+| **Mobile / iPad Bottom Bar** | คงของเพื่อนจาก `8edc339` ไว้ **ยังไม่แก้ไข** | รอทำ Grill Me รอบถัดไปก่อนปรับ UX มือถือ/iPad |
+
+## SQL Migration v3 (รันเพิ่มใน Supabase SQL Editor ไม่ลบข้อมูลเก่า)
+```sql
+alter table public.skill_stats drop constraint if exists skill_stats_skill_check;
+alter table public.skill_stats add constraint skill_stats_skill_check
+  check (skill in ('vocab', 'grammar', 'reading', 'listening', 'speaking', 'writing'));
+```
+*(หากยังไม่ได้รัน `src/lib/storage.ts` มี fallback อัตโนมัติไปบันทึก 4 ทักษะเดิมให้ก่อน เพื่อไม่ให้เว็บพัง)*
+
+## คำถามพรีเซนต์เพิ่มเติมสำหรับ v3
+- **21. ระบบตรวจ Speaking และ Writing ทำงานยังไงโดยไม่ต้องจ่ายเงินค่า AI API?**
+  > Speaking ใช้ **Web Speech Recognition API** ในเบราว์เซอร์แปลงเสียงเป็นข้อความแล้วคำนวณ `% Word Match` เทียบประโยคเป้าหมาย (มีช่องพิมพ์สำรองหากอุปกรณ์ไม่มีไมค์) ส่วน Writing ใช้ **Keyword & Word-Count Rubric** ตรวจโครงสร้างและคำสำคัญสดแบบเรียลไทม์ พร้อม Sample Answer ให้เทียบ
+- **22. ถ้าผู้ใช้มีข้อมูล 4 ทักษะเก่าในเครื่องอยู่แล้ว จะพังเมื่ออัปเป็น 6 ทักษะไหม?**
+  > ไม่พังครับ `loadLocalState()` และ `mergeGuestIntoCloud()` เติมค่าเริ่มต้น `{ correct: 0, total: 0 }` ให้ `speaking` และ `writing` อัตโนมัติ (Backward-compatible 100%)

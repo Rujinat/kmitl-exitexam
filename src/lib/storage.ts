@@ -3,13 +3,17 @@ import type {
   LessonProgress,
   MistakeItem,
   MockAttempt,
-  SkillStat,
   SkillType,
 } from "@/types";
-import { calculateEstimatedToeic } from "./scoring";
+import {
+  ALL_SKILLS,
+  calculateEstimatedToeic,
+  createEmptySkillStats,
+} from "./scoring";
 import { getSupabaseClient } from "./supabase";
 
 const STORAGE_KEY = "kmitl_toeic_quest_v1";
+const LEGACY_SKILLS: SkillType[] = ["vocab", "grammar", "reading", "listening"];
 
 function getTodayDateString(): string {
   return new Date().toISOString().slice(0, 10);
@@ -42,12 +46,7 @@ export const DEFAULT_APP_STATE: AppState = {
     onboardingCompleted: false,
   },
   completedLessons: {},
-  skillStats: {
-    vocab: { correct: 0, total: 0 },
-    grammar: { correct: 0, total: 0 },
-    reading: { correct: 0, total: 0 },
-    listening: { correct: 0, total: 0 },
-  },
+  skillStats: createEmptySkillStats(),
   mistakes: [],
   knownFlashcards: [],
   mockAttempts: [],
@@ -63,12 +62,7 @@ function createFreshDefaultState(): AppState {
       lastActiveDate: getTodayDateString(),
     },
     completedLessons: {},
-    skillStats: {
-      vocab: { correct: 0, total: 0 },
-      grammar: { correct: 0, total: 0 },
-      reading: { correct: 0, total: 0 },
-      listening: { correct: 0, total: 0 },
-    },
+    skillStats: createEmptySkillStats(),
     mistakes: [],
     knownFlashcards: [],
     mockAttempts: [],
@@ -106,12 +100,10 @@ export function loadLocalState(): AppState {
         dailyProgressDate: today,
       },
       completedLessons: parsed.completedLessons ?? {},
-      skillStats: {
-        vocab: parsed.skillStats?.vocab ?? { correct: 0, total: 0 },
-        grammar: parsed.skillStats?.grammar ?? { correct: 0, total: 0 },
-        reading: parsed.skillStats?.reading ?? { correct: 0, total: 0 },
-        listening: parsed.skillStats?.listening ?? { correct: 0, total: 0 },
-      },
+      skillStats: ALL_SKILLS.reduce((acc, skill) => {
+        acc[skill] = parsed.skillStats?.[skill] ?? { correct: 0, total: 0 };
+        return acc;
+      }, createEmptySkillStats()),
       mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
       knownFlashcards: Array.isArray(parsed.knownFlashcards)
         ? parsed.knownFlashcards
@@ -180,13 +172,8 @@ export async function loadCloudState(
       };
     }
 
-    // แปลง skill_stats ครบทั้ง 4 ทักษะ
-    const skillStats: Record<SkillType, SkillStat> = {
-      vocab: { correct: 0, total: 0 },
-      grammar: { correct: 0, total: 0 },
-      reading: { correct: 0, total: 0 },
-      listening: { correct: 0, total: 0 },
-    };
+    // แปลง skill_stats ครบทั้ง 6 ทักษะ (รองรับข้อมูลเดิมที่มี 4 ทักษะ)
+    const skillStats = createEmptySkillStats();
     for (const row of statsRes.data ?? []) {
       const skill = row.skill as SkillType;
       if (skill in skillStats) {
@@ -213,11 +200,9 @@ export async function loadCloudState(
       totalQuestions: row.total_questions ?? 10,
       estimatedToeic: row.estimated_toeic ?? 350,
       timeSpentSec: row.time_spent_sec ?? 0,
-      skillBreakdown: row.skill_breakdown ?? {
-        vocab: { correct: 0, total: 0 },
-        grammar: { correct: 0, total: 0 },
-        reading: { correct: 0, total: 0 },
-        listening: { correct: 0, total: 0 },
+      skillBreakdown: {
+        ...createEmptySkillStats(),
+        ...(row.skill_breakdown ?? {}),
       },
       createdAt: row.created_at ?? new Date().toISOString(),
     }));
@@ -343,20 +328,33 @@ export async function syncStateToCloud(
         .upsert(lessonRows, { onConflict: "user_id,lesson_id" });
     }
 
-    // 3. อัปเดตตาราง skill_stats
-    const skillRows = (
-      Object.entries(state.skillStats) as [SkillType, SkillStat][]
-    ).map(([skill, stat]) => ({
-      user_id: userId,
-      skill,
-      correct: stat.correct,
-      total: stat.total,
-      updated_at: new Date().toISOString(),
-    }));
+    // 3. อัปเดตตาราง skill_stats (รองรับทั้ง 6 ทักษะ และ fallback 4 ทักษะหากยังไม่รัน Migration v3)
+    const nowIso = new Date().toISOString();
+    const skillRows = ALL_SKILLS.map((skill) => {
+      const stat = state.skillStats[skill] ?? { correct: 0, total: 0 };
+      return {
+        user_id: userId,
+        skill,
+        correct: stat.correct,
+        total: stat.total,
+        updated_at: nowIso,
+      };
+    });
     if (skillRows.length > 0) {
-      await supabase
+      const { error: skillV3Err } = await supabase
         .from("skill_stats")
         .upsert(skillRows, { onConflict: "user_id,skill" });
+
+      if (skillV3Err) {
+        const legacyRows = skillRows.filter((row) =>
+          LEGACY_SKILLS.includes(row.skill)
+        );
+        if (legacyRows.length > 0) {
+          await supabase
+            .from("skill_stats")
+            .upsert(legacyRows, { onConflict: "user_id,skill" });
+        }
+      }
     }
 
     // 4. อัปเดตตาราง mistakes
@@ -438,10 +436,9 @@ export function mergeGuestIntoCloud(
     }
   }
 
-  // 3. รวมสถิติ 4 ทักษะ
-  const skills: SkillType[] = ["vocab", "grammar", "reading", "listening"];
-  const skillStats = {} as Record<SkillType, SkillStat>;
-  for (const skill of skills) {
+  // 3. รวมสถิติทั้ง 6 ทักษะ (รองรับข้อมูลเก่าที่มี 4 ทักษะ)
+  const skillStats = createEmptySkillStats();
+  for (const skill of ALL_SKILLS) {
     const cloudStat = cloudState?.skillStats?.[skill] ?? {
       correct: 0,
       total: 0,

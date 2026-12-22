@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { AppState, MockAttempt, PlacementResult, SkillStat, SkillType } from "@/types";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
-import { calculateStars } from "@/lib/scoring";
+import { ALL_SKILLS, calculateStars, createEmptySkillStats } from "@/lib/scoring";
 import {
   DEFAULT_APP_STATE,
   loadLocalState,
@@ -67,6 +67,23 @@ function computeNextStreak(lastActiveDate: string, currentStreak: number): numbe
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   if (lastActiveDate === yesterday) return currentStreak + 1;
   return 1;
+}
+
+/** รวมสถิติทักษะเดิมเข้ากับผลลัพธ์รอบใหม่ครบทั้ง 6 ทักษะ (กันกรณีข้อมูลเก่าขาดบางทักษะ) */
+function mergeSkillStats(
+  prevStats: Record<SkillType, SkillStat>,
+  deltaStats: Partial<Record<SkillType, SkillStat>>
+): Record<SkillType, SkillStat> {
+  const next = createEmptySkillStats();
+  for (const skill of ALL_SKILLS) {
+    const base = prevStats[skill] ?? { correct: 0, total: 0 };
+    const delta = deltaStats[skill] ?? { correct: 0, total: 0 };
+    next[skill] = {
+      correct: base.correct + (delta.correct || 0),
+      total: base.total + (delta.total || 0),
+    };
+  }
+  return next;
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -192,25 +209,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const bestScore = prevLesson ? Math.max(prevLesson.bestScore, scorePercent) : scorePercent;
         const bestStars = prevLesson ? (Math.max(prevLesson.stars, stars) as 0 | 1 | 2 | 3) : stars;
 
-        // รวมสถิติ 4 ทักษะ
-        const nextSkills: Record<SkillType, SkillStat> = {
-          vocab: {
-            correct: prev.skillStats.vocab.correct + (skillResults.vocab?.correct || 0),
-            total: prev.skillStats.vocab.total + (skillResults.vocab?.total || 0),
-          },
-          grammar: {
-            correct: prev.skillStats.grammar.correct + (skillResults.grammar?.correct || 0),
-            total: prev.skillStats.grammar.total + (skillResults.grammar?.total || 0),
-          },
-          reading: {
-            correct: prev.skillStats.reading.correct + (skillResults.reading?.correct || 0),
-            total: prev.skillStats.reading.total + (skillResults.reading?.total || 0),
-          },
-          listening: {
-            correct: prev.skillStats.listening.correct + (skillResults.listening?.correct || 0),
-            total: prev.skillStats.listening.total + (skillResults.listening?.total || 0),
-          },
-        };
+        // รวมสถิติทั้ง 6 ทักษะ
+        const nextSkills = mergeSkillStats(prev.skillStats, skillResults);
 
         // อัปเดตคลังข้อผิดพลาด (Mistake Vault)
         const now = new Date().toISOString();
@@ -226,11 +226,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         const today = getTodayStr();
-        const questionsCount =
-          (skillResults.vocab?.total || 0) +
-          (skillResults.grammar?.total || 0) +
-          (skillResults.reading?.total || 0) +
-          (skillResults.listening?.total || 0);
+        const questionsCount = ALL_SKILLS.reduce(
+          (sum, skill) => sum + (skillResults[skill]?.total || 0),
+          0
+        );
         const prevDailyDone =
           prev.profile.dailyProgressDate === today
             ? prev.profile.dailyQuestionsDone
@@ -277,25 +276,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           createdAt: now,
         };
 
-        // อัปเดตสถิติ 4 ทักษะจากข้อสอบ Mini-Mock
-        const nextSkills: Record<SkillType, SkillStat> = {
-          vocab: {
-            correct: prev.skillStats.vocab.correct + (attempt.skillBreakdown.vocab?.correct || 0),
-            total: prev.skillStats.vocab.total + (attempt.skillBreakdown.vocab?.total || 0),
-          },
-          grammar: {
-            correct: prev.skillStats.grammar.correct + (attempt.skillBreakdown.grammar?.correct || 0),
-            total: prev.skillStats.grammar.total + (attempt.skillBreakdown.grammar?.total || 0),
-          },
-          reading: {
-            correct: prev.skillStats.reading.correct + (attempt.skillBreakdown.reading?.correct || 0),
-            total: prev.skillStats.reading.total + (attempt.skillBreakdown.reading?.total || 0),
-          },
-          listening: {
-            correct: prev.skillStats.listening.correct + (attempt.skillBreakdown.listening?.correct || 0),
-            total: prev.skillStats.listening.total + (attempt.skillBreakdown.listening?.total || 0),
-          },
-        };
+        // อัปเดตสถิติทั้ง 6 ทักษะจากข้อสอบ Mini-Mock
+        const nextSkills = mergeSkillStats(prev.skillStats, attempt.skillBreakdown);
 
         const mistakeMap = new Map(prev.mistakes.map((m) => [m.questionId, m]));
         for (const nm of newMistakes) {
@@ -417,24 +399,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateState((prev) => {
         const today = getTodayStr();
         const now = new Date().toISOString();
-        const nextSkills: Record<SkillType, SkillStat> = {
-          vocab: {
-            correct: prev.skillStats.vocab.correct + (result.skillStats.vocab?.correct || 0),
-            total: prev.skillStats.vocab.total + (result.skillStats.vocab?.total || 0),
-          },
-          grammar: {
-            correct: prev.skillStats.grammar.correct + (result.skillStats.grammar?.correct || 0),
-            total: prev.skillStats.grammar.total + (result.skillStats.grammar?.total || 0),
-          },
-          reading: {
-            correct: prev.skillStats.reading.correct + (result.skillStats.reading?.correct || 0),
-            total: prev.skillStats.reading.total + (result.skillStats.reading?.total || 0),
-          },
-          listening: {
-            correct: prev.skillStats.listening.correct + (result.skillStats.listening?.correct || 0),
-            total: prev.skillStats.listening.total + (result.skillStats.listening?.total || 0),
-          },
-        };
+        const nextSkills = mergeSkillStats(prev.skillStats, result.skillStats);
 
         const mistakeMap = new Map(prev.mistakes.map((m) => [m.questionId, m]));
         for (const nm of newMistakes) {

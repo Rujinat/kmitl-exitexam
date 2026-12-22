@@ -285,4 +285,92 @@ export const MOCK_QUESTIONS: Question[] = [
     tipTh:
       "ทริค Part 7: คำถามที่มีคำว่า NOT มักดึงข้อมูลจากเงื่อนไขยกเว้น (except / not eligible / unless) ที่ซ่อนอยู่ท้ายย่อหน้า",
   },
+
+  // ========================
+  // SPEAKING (2 questions: choice mode)
+  // ========================
+  {
+    id: "mock-17",
+    lessonId: "mock-exam",
+    skill: "speaking",
+    questionMode: "choice",
+    toeicPart: 2,
+    prompt:
+      "In a TOEIC Speaking response, a client asks: 'Could we move our afternoon meeting to tomorrow at 10:00 A.M.?' Which spoken reply is the most polite and professional?",
+    choices: [
+      "No, I don't want to talk tomorrow.",
+      "I'm afraid I'm booked at ten, but eleven o'clock works well for me.",
+      "Tomorrow is Tuesday and I ate lunch already.",
+      "Whatever you want, just don't call me.",
+    ],
+    correctIndex: 1,
+    explanationTh:
+      "คำตอบที่สุภาพและได้คะแนนดีที่สุดใน TOEIC Speaking คือการปฏิเสธอย่างนุ่มนวล ('I'm afraid...') พร้อมเสนอทางเลือกใหม่ที่ชัดเจน ('but eleven o'clock works well for me')",
+    tipTh:
+      "ทริค Speaking: ใช้โครงสร้าง ตอบตรงประเด็น + เหตุผลสั้นๆ + ทางเลือกที่สุภาพ จะได้คะแนนทั้งด้านเนื้อหาและมารยาททางธุรกิจ",
+  },
+  {
+    id: "mock-18",
+    lessonId: "mock-exam",
+    skill: "speaking",
+    questionMode: "choice",
+    toeicPart: 1,
+    prompt:
+      "When reading aloud 'Please submit the revised report by Friday, March 15, before 5:00 P.M.', where should you place the clearest stress and brief pause?",
+    choices: [
+      "Read every word quickly at the same flat tone with no pauses.",
+      "Stress 'the', 'by', and 'before', and rush through the date and time.",
+      "Stress key content words like 'submit', 'revised report', 'Friday', and '5:00 P.M.' with a brief pause at the commas.",
+      "Pause between every single syllable so each letter is separated.",
+    ],
+    correctIndex: 2,
+    explanationTh:
+      "การอ่านออกเสียงที่ชัดเจนควรเน้นคำสำคัญ (Content Words) เช่น กริยา คำนาม และวันเวลา พร้อมเว้นจังหวะหายใจสั้นๆ ตรงเครื่องหมายจุลภาค (,)",
+    tipTh:
+      "ทริค Read Aloud: อย่าเน้นคำเล็กๆ อย่าง a/the/to/of และให้หยุดหายใจสั้นๆ ตรงเครื่องหมายวรรคตอนเพื่อความเป็นธรรมชาติ",
+  },
+
+  // ========================
+  // WRITING (2 questions: choice mode)
+  // ========================
+  {
+    id: "mock-19",
+    lessonId: "mock-exam",
+    skill: "writing",
+    questionMode: "choice",
+    toeicPart: 6,
+    prompt:
+      "Which sentence is the best formal phrasing for a business email requesting an updated invoice?",
+    choices: [
+      "Hey, give me the new invoice right now because the old one is wrong.",
+      "I am writing to kindly request an updated invoice reflecting our revised order quantity.",
+      "Invoice wrong again, please fix fast thanks.",
+      "Because mistake, send new bill today please.",
+    ],
+    correctIndex: 1,
+    explanationTh:
+      "ตัวเลือก B ใช้โครงสร้างอีเมลธุรกิจที่เป็นทางการและสุภาพ ('I am writing to kindly request...') พร้อมระบุเหตุผลชัดเจนว่าต้องการปรับตามจำนวนสินค้าที่แก้ไข",
+    tipTh:
+      "ทริค Writing: หลีกเลี่ยงคำสั่งห้วนๆ ในอีเมลธุรกิจ เปลี่ยนเป็น 'I am writing to...' หรือ 'Could you please...' เพื่อโทนเสียงมืออาชีพ",
+  },
+  {
+    id: "mock-20",
+    lessonId: "mock-exam",
+    skill: "writing",
+    questionMode: "choice",
+    toeicPart: 5,
+    prompt:
+      "Choose the grammatically correct sentence using the keywords 'attach' and 'proposal'.",
+    choices: [
+      "Please attaching the proposal to email yesterday.",
+      "The proposal are attach for send tomorrow.",
+      "I have attached the final proposal to this email for your review.",
+      "Attached me the proposal because reviewing it.",
+    ],
+    correctIndex: 2,
+    explanationTh:
+      "ประโยคที่ถูกต้องตามหลักไวยากรณ์และเป็นธรรมชาติที่สุดคือ 'I have attached the final proposal to this email for your review.' (S + have + V3 + O + ส่วนขยายชัดเจน)",
+    tipTh:
+      "ทริค Writing: เช็กโครงสร้างประธาน-กริยา (I have attached) และคู่บุพบท 'attach [document] to [email]' เสมอ",
+  },
 ];

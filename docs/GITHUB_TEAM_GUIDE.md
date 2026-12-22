@@ -79,3 +79,14 @@ git pull origin main
 1. **ห้ามแก้โค้ดบน `main` ตรงๆ** — ให้แก้ใน `backend` หรือ `frontend` แล้วเปิด PR เข้า `main`
 2. **ห้ามอัปโหลดไฟล์ `.env.local` ขึ้น GitHub** — ระบบ `.gitignore` บล็อกไว้ให้แล้ว
 3. **Commit บ่อยๆ พร้อมข้อความสั้นๆ ชัดเจน** เช่น `feat(ui): ...`, `fix(onboarding): ...`, `content: add theory notes`
+
+---
+
+## บันทึกการเปลี่ยนแปลง (Changelog — เขียนต่อท้ายไม่ลบของเดิม)
+
+- **v1 (`a84bccb`)**: สร้างระบบเริ่มต้น 4 ทักษะ (`vocab/grammar/reading/listening`), 16 ด่าน, 80 ข้อ, 64 Flashcards, Supabase + Google Login, Deploy Vercel
+- **v2 (`535502f`)**: เพิ่ม `/onboarding` (วันสอบ `D-xx` + มินิเทส 10 ข้อ + วงแหวน Radar), ปรับหน้าแรก `/` เป็น Bento Dashboard สไตล์ Migii × KMITL, เพิ่ม `/theory`, Migration v2 และคู่มือเริ่มจาก 0
+- **v2.5 (`8edc339` โดยเพื่อน on `frontend`)**: อัปเกรด `src/app/mock/page.tsx` เป็น Mock Exam Suite, ล็อกไม่ให้เข้าหน้า `/onboarding` ซ้ำหลังทำจบ, ปรับ Mobile Bottom Bar เป็น 6 แท็บ (นำ Leaderboard ออกจากเมนูชั่วคราว)
+- **v3 (ปัจจุบัน)**:
+  - **แก้อะไร**: Merge `8edc339` เข้า `main`, ขยายเป็น **6 ทักษะเต็มระบบ** (`+speaking`, `+writing`), เพิ่ม Migration v3 ใน `supabase/schema.sql`, อัปเกรด Radar 6 แฉก, เพิ่ม `V. to be` + Pronouns/Articles + Speaking/Writing ใน `theory.ts` (รวม 10 บท), เพิ่ม `studyGuide` ครบ **24 ด่าน (120 ข้อ)** + Mock **20 ข้อ**, สร้าง `SpeakingRecorder`, `WritingBox`, หน้าเลือก Session `/practice/[skill]`, Mini-Lesson 1 นาทีใน `/learn/[lessonId]`, คืน `Leaderboard 🏆` บน **Desktop Sidebar & หน้าแรก `/`**, และเพิ่มปุ่มแก้วันสอบ/เป้าคะแนนบน `/` & `/dashboard` (**ยังไม่แก้ Mobile/iPad Bottom Bar — รอ Grill Me รอบถัดไป**)
+  - **แก้ทำไม**: เพื่อตอบโจทย์คำขอเพื่อน (Speaking/Writing, `V. to be`, Session เรียนก่อนทำข้อสอบตามที่อาจารย์แนะนำ), รักษา Mock Exam Suite ของเพื่อนไว้ครบ, และให้ทีมมี UI Starter ที่ทำงานจริง 100% ไปแต่งสวยต่อได้ทันที (ดูรายละเอียดส่งต่อเพื่อนที่ `docs/FRONTEND_HANDOFF_V3.md`)

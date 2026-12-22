@@ -15,6 +15,7 @@ import {
   GraduationCap,
   LogIn,
   BookOpen,
+  Trophy,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 
@@ -25,6 +26,8 @@ const NAV_ITEMS = [
   { href: "/flashcards", label: "แฟลชการ์ดศัพท์", shortLabel: "คำศัพท์", icon: Layers, mobile: true },
   { href: "/mistakes", label: "คลังข้อผิด", shortLabel: "จุดอ่อน", icon: ShieldAlert, hasMistakeBadge: true, mobile: true },
   { href: "/dashboard", label: "แดชบอร์ดสถิติ", shortLabel: "สถิติ", icon: BarChart3, mobile: true },
+  // แสดง Leaderboard เฉพาะ Desktop Sidebar (ไม่แตะต้อง Mobile Bottom Bar 6 แท็บเดิม)
+  { href: "/leaderboard", label: "Leaderboard", shortLabel: "อันดับ", icon: Trophy, mobile: false },
 ];
 
 export default function Navbar() {

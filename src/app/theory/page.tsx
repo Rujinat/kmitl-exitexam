@@ -10,16 +10,20 @@ import {
   Languages,
   ArrowRight,
   GraduationCap,
+  Mic,
+  PenLine,
 } from "lucide-react";
-import { THEORY_TOPICS, UNITS } from "@/data";
+import { THEORY_TOPICS } from "@/data";
 import type { SkillType } from "@/types";
 
 const FILTER_TABS: { key: "all" | SkillType; label: string }[] = [
-  { key: "all", label: "ทั้งหมด (6)" },
-  { key: "grammar", label: "ไวยากรณ์" },
-  { key: "vocab", label: "คำศัพท์" },
+  { key: "all", label: "ทั้งหมด" },
   { key: "listening", label: "การฟัง" },
   { key: "reading", label: "การอ่าน" },
+  { key: "grammar", label: "ไวยากรณ์" },
+  { key: "vocab", label: "คำศัพท์" },
+  { key: "speaking", label: "การพูด" },
+  { key: "writing", label: "การเขียน" },
 ];
 
 const SKILL_ICON: Record<SkillType, React.ComponentType<{ className?: string }>> = {
@@ -27,6 +31,8 @@ const SKILL_ICON: Record<SkillType, React.ComponentType<{ className?: string }>>
   vocab: Languages,
   listening: Headphones,
   reading: BookOpen,
+  speaking: Mic,
+  writing: PenLine,
 };
 
 /**
@@ -40,14 +46,6 @@ export default function TheoryPage() {
     filter === "all"
       ? THEORY_TOPICS
       : THEORY_TOPICS.filter((t) => t.skill === filter);
-
-  const getFirstLessonForSkill = (skill: SkillType) => {
-    for (const u of UNITS) {
-      const found = u.lessons.find((l) => l.skill === skill);
-      if (found) return found.id;
-    }
-    return "u1-l1";
-  };
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 pb-24 lg:pb-10 space-y-6">
@@ -123,7 +121,7 @@ export default function TheoryPage() {
                 </div>
 
                 <Link
-                  href={`/learn/${getFirstLessonForSkill(topic.skill)}`}
+                  href={`/practice/${topic.skill}`}
                   className="px-3.5 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#D85315] text-xs font-extrabold inline-flex items-center gap-1 transition-colors"
                 >
                   <span>ลองฝึกทันที</span>

@@ -15,13 +15,17 @@ import {
   RotateCcw,
   Trophy,
   Sparkles,
+  BookOpen,
+  ListChecks,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { getLessonById, getQuestionsByLessonId, getUnitByLessonId } from "@/data";
-import { calculateStars } from "@/lib/scoring";
+import { calculateStars, createEmptySkillStats } from "@/lib/scoring";
 import { playClick, playCorrect, playLevelUp, playWrong, stopSpeaking } from "@/lib/sound";
 import { SkillStat, SkillType } from "@/types";
 import ListeningPlayer from "@/components/ListeningPlayer";
+import SpeakingRecorder, { SpeakingSubmitResult } from "@/components/SpeakingRecorder";
+import WritingBox, { WritingSubmitResult } from "@/components/WritingBox";
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"] as const;
 
@@ -34,19 +38,22 @@ export default function LessonQuizPage() {
   const unit = useMemo(() => getUnitByLessonId(lessonId), [lessonId]);
   const questions = useMemo(() => getQuestionsByLessonId(lessonId), [lessonId]);
 
+  const [phase, setPhase] = useState<"study" | "quiz">(() =>
+    lesson?.studyGuide ? "study" : "quiz"
+  );
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
+  const [useChoiceFallback, setUseChoiceFallback] = useState(false);
+  const [interactivePassed, setInteractivePassed] = useState<boolean | null>(null);
+  const [interactiveSummary, setInteractiveSummary] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [sessionMistakes, setSessionMistakes] = useState<{ questionId: string; wrongIndex: number }[]>([]);
-  const [skillTallies, setSkillTallies] = useState<Record<SkillType, SkillStat>>({
-    vocab: { correct: 0, total: 0 },
-    grammar: { correct: 0, total: 0 },
-    reading: { correct: 0, total: 0 },
-    listening: { correct: 0, total: 0 },
-  });
+  const [skillTallies, setSkillTallies] = useState<Record<SkillType, SkillStat>>(() =>
+    createEmptySkillStats()
+  );
   const [finished, setFinished] = useState(false);
   const [earnedXp, setEarnedXp] = useState(0);
 
@@ -64,7 +71,16 @@ export default function LessonQuizPage() {
 
   const currentQuestion = questions[currentIdx];
   const progressPct = Math.round(((currentIdx + (checked ? 1 : 0)) / questions.length) * 100);
-  const isCorrect = checked && selectedChoice === currentQuestion.correctIndex;
+  const isSpeakingMode =
+    currentQuestion.questionMode === "speaking" &&
+    Boolean(currentQuestion.speakingTarget) &&
+    !useChoiceFallback;
+  const isWritingMode =
+    currentQuestion.questionMode === "writing" &&
+    Boolean(currentQuestion.writingKeywords?.length) &&
+    !useChoiceFallback;
+  const isInteractiveMode = isSpeakingMode || isWritingMode;
+  const isCorrect = checked && (interactivePassed !== null ? interactivePassed : selectedChoice === currentQuestion.correctIndex);
 
   const handleSelectChoice = (idx: number) => {
     if (checked) return;
@@ -72,19 +88,14 @@ export default function LessonQuizPage() {
     setSelectedChoice(idx);
   };
 
-  const handleCheck = () => {
-    if (selectedChoice === null || checked) return;
-    stopSpeaking();
-    setChecked(true);
-
-    const right = selectedChoice === currentQuestion.correctIndex;
+  const applyOutcome = (right: boolean, wrongIdxForVault: number) => {
     const skill = currentQuestion.skill;
 
     setSkillTallies((prev) => ({
       ...prev,
       [skill]: {
-        correct: prev[skill].correct + (right ? 1 : 0),
-        total: prev[skill].total + 1,
+        correct: (prev[skill]?.correct ?? 0) + (right ? 1 : 0),
+        total: (prev[skill]?.total ?? 0) + 1,
       },
     }));
 
@@ -102,9 +113,46 @@ export default function LessonQuizPage() {
       loseHeart();
       setSessionMistakes((prev) => [
         ...prev,
-        { questionId: currentQuestion.id, wrongIndex: selectedChoice },
+        { questionId: currentQuestion.id, wrongIndex: wrongIdxForVault },
       ]);
     }
+  };
+
+  const handleCheck = () => {
+    if (selectedChoice === null || checked) return;
+    stopSpeaking();
+    setChecked(true);
+    setInteractivePassed(null);
+    setInteractiveSummary(null);
+    const right = selectedChoice === currentQuestion.correctIndex;
+    applyOutcome(right, selectedChoice);
+  };
+
+  const handleSpeakingSubmit = (result: SpeakingSubmitResult) => {
+    if (checked) return;
+    stopSpeaking();
+    setChecked(true);
+    setInteractivePassed(result.passed);
+    setInteractiveSummary(
+      result.passed
+        ? `ออกเสียงตรงกับประโยคต้นแบบ ${result.matchPercent}% — ผ่านเกณฑ์แล้ว!`
+        : `ออกเสียงตรงกับประโยคต้นแบบ ${result.matchPercent}% (เกณฑ์ผ่าน 60%)`
+    );
+    applyOutcome(result.passed, (currentQuestion.correctIndex + 1) % 4);
+  };
+
+  const handleWritingSubmit = (result: WritingSubmitResult) => {
+    if (checked) return;
+    stopSpeaking();
+    setChecked(true);
+    setInteractivePassed(result.passed);
+    const totalKw = currentQuestion.writingKeywords?.length ?? 0;
+    setInteractiveSummary(
+      result.passed
+        ? `เขียนได้ ${result.wordCount} คำ และใช้คีย์เวิร์ดครบ ${result.matchedKeywords.length}/${totalKw} คำ — เยี่ยมมาก!`
+        : `เขียนได้ ${result.wordCount} คำ (แนะนำ ${currentQuestion.writingMinWords ?? 8}+ คำ) · คีย์เวิร์ด ${result.matchedKeywords.length}/${totalKw} คำ`
+    );
+    applyOutcome(result.passed, (currentQuestion.correctIndex + 1) % 4);
   };
 
   const handleNext = () => {
@@ -113,6 +161,9 @@ export default function LessonQuizPage() {
       setCurrentIdx((i) => i + 1);
       setSelectedChoice(null);
       setChecked(false);
+      setUseChoiceFallback(false);
+      setInteractivePassed(null);
+      setInteractiveSummary(null);
     } else {
       // จบด่าน -> คำนวณคะแนน, ดาว และ XP
       const scorePercent = Math.round((correctCount / questions.length) * 100);
@@ -126,21 +177,135 @@ export default function LessonQuizPage() {
   };
 
   const handleRetry = () => {
+    setPhase(lesson.studyGuide ? "study" : "quiz");
     setCurrentIdx(0);
     setSelectedChoice(null);
     setChecked(false);
+    setUseChoiceFallback(false);
+    setInteractivePassed(null);
+    setInteractiveSummary(null);
     setCorrectCount(0);
     setCombo(0);
     setMaxCombo(0);
     setSessionMistakes([]);
-    setSkillTallies({
-      vocab: { correct: 0, total: 0 },
-      grammar: { correct: 0, total: 0 },
-      reading: { correct: 0, total: 0 },
-      listening: { correct: 0, total: 0 },
-    });
+    setSkillTallies(createEmptySkillStats());
     setFinished(false);
   };
+
+  // ===== หน้าจอ Mini-Lesson 1 นาที (ก่อนเริ่มทำโจทย์ ถ้ามี studyGuide) =====
+  if (!finished && phase === "study" && lesson.studyGuide) {
+    const guide = lesson.studyGuide;
+    return (
+      <div className="fixed inset-0 z-40 bg-gradient-to-b from-[#FFF3EC] via-[#FFFBF7] to-white overflow-y-auto flex flex-col">
+        <header className="bg-white/95 border-b-2 border-slate-200/80 px-4 py-3">
+          <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+            <Link
+              href={`/practice/${lesson.skill}`}
+              className="w-10 h-10 rounded-2xl border-2 border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-500 shrink-0"
+              aria-label="ย้อนกลับ"
+            >
+              <X className="w-5 h-5" />
+            </Link>
+            <div className="text-center min-w-0">
+              <div className="text-[11px] font-extrabold text-[#F26522] uppercase">
+                Mini-Lesson • ~1 นาที
+              </div>
+              <div className="text-sm font-black text-slate-800 truncate">
+                {unit ? `${unit.level} • ` : ""}
+                {lesson.title}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setPhase("quiz");
+              }}
+              className="text-xs font-extrabold text-slate-400 hover:text-[#F26522] whitespace-nowrap"
+            >
+              ข้ามไปทำโจทย์เลย
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl card-duo p-6 sm:p-8 space-y-5 shadow-lg">
+            <div className="flex items-start gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-orange-100 text-[#F26522] flex items-center justify-center shrink-0">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-extrabold text-[#F26522] uppercase tracking-wider">
+                  สรุปบทเรียนก่อนทำโจทย์
+                </span>
+                <h1 className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                  {guide.titleTh}
+                </h1>
+              </div>
+            </div>
+
+            <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+              {guide.summaryTh}
+            </p>
+
+            {/* จุดสำคัญ */}
+            <div className="rounded-2xl bg-[#FFFBF7] border border-orange-200/80 p-4 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-black text-slate-700">
+                <ListChecks className="w-4 h-4 text-[#F26522]" />
+                <span>ประเด็นสำคัญที่ออกสอบบ่อย</span>
+              </div>
+              <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
+                {guide.bulletPoints.map((pt, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="w-5 h-5 rounded-full bg-orange-100 text-[#D85315] text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                      {idx + 1}
+                    </span>
+                    <span className="leading-relaxed">{pt}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* ตัวอย่างประโยค */}
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-500 uppercase">
+                <Lightbulb className="w-4 h-4 text-amber-500" />
+                <span>ตัวอย่างการใช้งาน</span>
+              </div>
+              <p className="text-sm sm:text-base font-extrabold text-[#D85315]">
+                {guide.exampleEn}
+              </p>
+              <p className="text-xs sm:text-sm text-slate-600">→ {guide.exampleTh}</p>
+            </div>
+
+            <div className="pt-2 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setPhase("quiz");
+                }}
+                className="w-full py-4 btn-3d-orange text-base flex items-center justify-center gap-2"
+              >
+                <span>เข้าใจแล้ว เริ่มฝึก {questions.length} ข้อ!</span>
+                <ArrowRight className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setPhase("quiz");
+                }}
+                className="w-full py-2 text-xs font-bold text-slate-400 hover:text-slate-600"
+              >
+                ข้ามไปทำโจทย์เลย
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   // ===== หน้าจอสรุปผลหลังจบด่าน (Victory Summary) =====
   if (finished) {
@@ -314,55 +479,119 @@ export default function LessonQuizPage() {
             {currentQuestion.prompt}
           </h2>
 
-          {/* ตัวเลือก 4 ข้อแบบ 3D */}
-          <div className="grid grid-cols-1 gap-3">
-            {currentQuestion.choices.map((choice, idx) => {
-              const isSelected = selectedChoice === idx;
-              const isCorrectChoice = idx === currentQuestion.correctIndex;
-
-              let btnStyle = "btn-3d-white text-left";
-              if (checked) {
-                if (isCorrectChoice) {
-                  btnStyle =
-                    "bg-emerald-50 text-emerald-900 font-bold rounded-2xl border-2 border-emerald-500 border-b-4 text-left";
-                } else if (isSelected && !isCorrectChoice) {
-                  btnStyle =
-                    "bg-rose-50 text-rose-900 font-bold rounded-2xl border-2 border-rose-500 border-b-4 text-left";
-                } else {
-                  btnStyle =
-                    "bg-white/60 text-slate-400 font-bold rounded-2xl border-2 border-slate-200 text-left opacity-75";
-                }
-              } else if (isSelected) {
-                btnStyle =
-                  "bg-orange-50 text-[#C4470E] font-bold rounded-2xl border-2 border-[#F26522] border-b-4 text-left shadow-sm";
-              }
-
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  disabled={checked}
-                  onClick={() => handleSelectChoice(idx)}
-                  className={`${btnStyle} px-4 py-3.5 flex items-center gap-3.5 transition-all`}
-                >
-                  <span
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 border-2 ${
-                      checked && isCorrectChoice
-                        ? "bg-emerald-500 text-white border-emerald-500"
-                        : checked && isSelected
-                        ? "bg-rose-500 text-white border-rose-500"
-                        : isSelected
-                        ? "bg-[#F26522] text-white border-[#F26522]"
-                        : "bg-slate-50 text-slate-500 border-slate-200"
-                    }`}
+          {/* สลับโหมด Speaking / Writing หรือ Choice 4 ตัวเลือก */}
+          {isSpeakingMode && currentQuestion.speakingTarget ? (
+            <div className="space-y-3">
+              <SpeakingRecorder
+                targetText={currentQuestion.speakingTarget}
+                accent={currentQuestion.audioAccent || "en-US"}
+                disabled={checked}
+                autoResetKey={currentQuestion.id}
+                onSubmit={handleSpeakingSubmit}
+              />
+              {!checked && (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => setUseChoiceFallback(true)}
+                    className="text-xs font-bold text-slate-400 hover:text-[#F26522] underline underline-offset-2"
                   >
-                    {CHOICE_LETTERS[idx]}
-                  </span>
-                  <span className="text-sm sm:text-base leading-snug">{choice}</span>
-                </button>
-              );
-            })}
-          </div>
+                    สลับเป็นโหมดเลือกช้อยส์ 4 ตัวเลือก
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : isWritingMode && currentQuestion.writingKeywords ? (
+            <div className="space-y-3">
+              <WritingBox
+                keywords={currentQuestion.writingKeywords}
+                minWords={currentQuestion.writingMinWords ?? 8}
+                sampleAnswer={currentQuestion.writingSample}
+                disabled={checked}
+                autoResetKey={currentQuestion.id}
+                onSubmit={handleWritingSubmit}
+              />
+              {!checked && (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => setUseChoiceFallback(true)}
+                    className="text-xs font-bold text-slate-400 hover:text-[#F26522] underline underline-offset-2"
+                  >
+                    สลับเป็นโหมดเลือกช้อยส์ 4 ตัวเลือก
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {(currentQuestion.questionMode === "speaking" ||
+                currentQuestion.questionMode === "writing") &&
+                !checked && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setUseChoiceFallback(false)}
+                      className="text-xs font-bold text-[#F26522] hover:underline"
+                    >
+                      {currentQuestion.questionMode === "speaking"
+                        ? "กลับไปโหมดฝึกพูดผ่านไมค์"
+                        : "กลับไปโหมดฝึกเขียนประโยค"}
+                    </button>
+                  </div>
+                )}
+
+              {/* ตัวเลือก 4 ข้อแบบ 3D */}
+              <div className="grid grid-cols-1 gap-3">
+                {currentQuestion.choices.map((choice, idx) => {
+                  const isSelected = selectedChoice === idx;
+                  const isCorrectChoice = idx === currentQuestion.correctIndex;
+
+                  let btnStyle = "btn-3d-white text-left";
+                  if (checked) {
+                    if (isCorrectChoice) {
+                      btnStyle =
+                        "bg-emerald-50 text-emerald-900 font-bold rounded-2xl border-2 border-emerald-500 border-b-4 text-left";
+                    } else if (isSelected && !isCorrectChoice) {
+                      btnStyle =
+                        "bg-rose-50 text-rose-900 font-bold rounded-2xl border-2 border-rose-500 border-b-4 text-left";
+                    } else {
+                      btnStyle =
+                        "bg-white/60 text-slate-400 font-bold rounded-2xl border-2 border-slate-200 text-left opacity-75";
+                    }
+                  } else if (isSelected) {
+                    btnStyle =
+                      "bg-orange-50 text-[#C4470E] font-bold rounded-2xl border-2 border-[#F26522] border-b-4 text-left shadow-sm";
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={checked}
+                      onClick={() => handleSelectChoice(idx)}
+                      className={`${btnStyle} px-4 py-3.5 flex items-center gap-3.5 transition-all`}
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 border-2 ${
+                          checked && isCorrectChoice
+                            ? "bg-emerald-500 text-white border-emerald-500"
+                            : checked && isSelected
+                            ? "bg-rose-500 text-white border-rose-500"
+                            : isSelected
+                            ? "bg-[#F26522] text-white border-[#F26522]"
+                            : "bg-slate-50 text-slate-500 border-slate-200"
+                        }`}
+                      >
+                        {CHOICE_LETTERS[idx]}
+                      </span>
+                      <span className="text-sm sm:text-base leading-snug">{choice}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </main>
 
@@ -378,24 +607,35 @@ export default function LessonQuizPage() {
       >
         <div className="max-w-2xl mx-auto">
           {!checked ? (
-            <div className="flex items-center justify-between gap-4">
-              <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-400">
+            isInteractiveMode ? (
+              <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-500 py-1">
                 <Sparkles className="w-4 h-4 text-[#F26522]" />
-                <span>เลือกคำตอบที่ถูกต้องที่สุดแล้วกดตรวจ</span>
+                <span>
+                  {isSpeakingMode
+                    ? "ฝึกพูดหรือพิมพ์ประโยคด้านบน แล้วกดส่งคำตอบตรวจเสียง"
+                    : "พิมพ์ข้อความให้ครบเงื่อนไขด้านบน แล้วกดส่งคำตอบตรวจงานเขียน"}
+                </span>
               </div>
-              <button
-                type="button"
-                disabled={selectedChoice === null}
-                onClick={handleCheck}
-                className={`w-full sm:w-auto sm:min-w-[180px] py-3.5 px-8 text-base ${
-                  selectedChoice === null
-                    ? "bg-slate-200 text-slate-400 font-bold rounded-2xl cursor-not-allowed"
-                    : "btn-3d-orange"
-                }`}
-              >
-                ตรวจคำตอบ
-              </button>
-            </div>
+            ) : (
+              <div className="flex items-center justify-between gap-4">
+                <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-400">
+                  <Sparkles className="w-4 h-4 text-[#F26522]" />
+                  <span>เลือกคำตอบที่ถูกต้องที่สุดแล้วกดตรวจ</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={selectedChoice === null}
+                  onClick={handleCheck}
+                  className={`w-full sm:w-auto sm:min-w-[180px] py-3.5 px-8 text-base ${
+                    selectedChoice === null
+                      ? "bg-slate-200 text-slate-400 font-bold rounded-2xl cursor-not-allowed"
+                      : "btn-3d-orange"
+                  }`}
+                >
+                  ตรวจคำตอบ
+                </button>
+              </div>
+            )
           ) : (
             <div className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -414,11 +654,16 @@ export default function LessonQuizPage() {
                       <>
                         <XCircle className="w-6 h-6" />
                         <span>
-                          ยังไม่ถูกนะ — คำตอบคือข้อ {CHOICE_LETTERS[currentQuestion.correctIndex]}
+                          {interactiveSummary
+                            ? "ยังไม่ผ่านเกณฑ์ — ลองดูคำแนะนำด้านล่างนะ"
+                            : `ยังไม่ถูกนะ — คำตอบคือข้อ ${CHOICE_LETTERS[currentQuestion.correctIndex]}`}
                         </span>
                       </>
                     )}
                   </div>
+                  {interactiveSummary && (
+                    <p className="text-xs font-bold text-slate-700">{interactiveSummary}</p>
+                  )}
                   <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                     {currentQuestion.explanationTh}
                   </p>

@@ -1,5 +1,19 @@
-export type SkillType = "vocab" | "grammar" | "reading" | "listening";
+export type SkillType =
+  | "vocab"
+  | "grammar"
+  | "reading"
+  | "listening"
+  | "speaking"
+  | "writing";
 export type CefrLevel = "A2" | "A2+" | "B1" | "B1+";
+
+export interface LessonStudyGuide {
+  titleTh: string;
+  summaryTh: string;
+  bulletPoints: string[];
+  exampleEn: string;
+  exampleTh: string;
+}
 
 export interface Question {
   id: string;
@@ -14,6 +28,16 @@ export interface Question {
   correctIndex: 0 | 1 | 2 | 3;
   explanationTh: string;
   tipTh: string;
+  /** รูปแบบโจทย์: ปรนัย (default), ฝึกพูด, หรือฝึกเขียน */
+  questionMode?: "choice" | "speaking" | "writing";
+  /** ประโยคเป้าหมายสำหรับโจทย์ฝึกพูด */
+  speakingTarget?: string;
+  /** คำสำคัญที่ควรมีในโจทย์ฝึกเขียน */
+  writingKeywords?: string[];
+  /** จำนวนคำขั้นต่ำสำหรับโจทย์ฝึกเขียน */
+  writingMinWords?: number;
+  /** ตัวอย่างคำตอบสำหรับโจทย์ฝึกเขียน */
+  writingSample?: string;
 }
 
 export interface Lesson {
@@ -25,6 +49,8 @@ export interface Lesson {
   skill: SkillType;
   xpReward: number;
   icon: string;
+  /** คู่มือสรุปก่อนเริ่มเรียนบทนี้ (ไม่บังคับ) */
+  studyGuide?: LessonStudyGuide;
 }
 
 export interface Unit {

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   Target,
@@ -11,47 +11,95 @@ import {
   Award,
   Layers,
   CheckCircle2,
+  Calendar,
+  Pencil,
+  X,
+  Headphones,
+  BookOpen,
+  FileText,
+  Languages,
+  Mic,
+  PenLine,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { UNITS, FLASHCARDS } from "@/data";
-import { calculateEstimatedToeic, getWeakestSkill } from "@/lib/scoring";
+import { calculateEstimatedToeic, getSkillAccuracy, getWeakestSkill } from "@/lib/scoring";
 import { SkillType } from "@/types";
 import RadarChart from "@/components/RadarChart";
 
-const TARGET_OPTIONS = [450, 500, 550, 600];
+const TARGET_OPTIONS = [450, 500, 550, 600, 700];
+const DAILY_OPTIONS = [10, 15, 20, 30];
 
 const SKILL_META: Record<
   SkillType,
-  { name: string; nameTh: string; tip: string; suggestedLessonId: string }
+  {
+    name: string;
+    nameTh: string;
+    tip: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
 > = {
-  vocab: {
-    name: "Vocabulary",
-    nameTh: "คำศัพท์ธุรกิจ",
-    tip: "ทบทวน Flashcard วันละ 10 คำ และเน้นคำศัพท์ออฟฟิศ/การเดินทาง",
-    suggestedLessonId: "u1-l1",
-  },
-  grammar: {
-    name: "Grammar",
-    nameTh: "ไวยากรณ์ Part 5",
-    tip: "ฝึกจับจุด Parts of Speech, Tenses และ Prepositions ที่ออกบ่อย",
-    suggestedLessonId: "u1-l2",
+  listening: {
+    name: "Listening",
+    nameTh: "การฟัง Part 1-4",
+    tip: "จับคำขึ้นต้นคำถาม Wh-Questions (Who, When, Where) ให้แม่นใน 2 วินาทีแรก",
+    icon: Headphones,
   },
   reading: {
     name: "Reading",
     nameTh: "การอ่านอีเมล/ประกาศ",
     tip: "อ่านคำถามก่อนแล้วค่อยสแกนหาคีย์เวิร์ด (วันที่, ชื่อ, วัตถุประสงค์)",
-    suggestedLessonId: "u1-l4",
+    icon: BookOpen,
   },
-  listening: {
-    name: "Listening",
-    nameTh: "การฟัง Part 1-4",
-    tip: "จับคำขึ้นต้นคำถาม Wh-Questions (Who, When, Where) ให้แม่นใน 2 วินาทีแรก",
-    suggestedLessonId: "u1-l3",
+  grammar: {
+    name: "Grammar",
+    nameTh: "ไวยากรณ์ Part 5",
+    tip: "ฝึกจับจุด Parts of Speech, Tenses และ Prepositions ที่ออกบ่อย",
+    icon: FileText,
+  },
+  vocab: {
+    name: "Vocabulary",
+    nameTh: "คำศัพท์ธุรกิจ",
+    tip: "ทบทวน Flashcard วันละ 10 คำ และเน้นคำศัพท์ออฟฟิศ/การเดินทาง",
+    icon: Languages,
+  },
+  speaking: {
+    name: "Speaking",
+    nameTh: "การพูดออกเสียง",
+    tip: "ฝึกอ่านประโยคสั้น ๆ ตามเสียงตัวอย่าง เน้นคำสำคัญและจังหวะการหยุดพัก",
+    icon: Mic,
+  },
+  writing: {
+    name: "Writing",
+    nameTh: "การเขียนประโยค/อีเมล",
+    tip: "ฝึกวางโครงสร้าง Subject + Verb + Object และใส่คำเชื่อมให้ครบประเด็น",
+    icon: PenLine,
   },
 };
 
 export default function DashboardPage() {
-  const { state, setTargetScore } = useApp();
+  const { state, setTargetScore, updateStudyPlan } = useApp();
+  const [showPlanModal, setShowPlanModal] = useState(false);
+  const [draftDate, setDraftDate] = useState(state.profile.examDate || "");
+  const [draftTarget, setDraftTarget] = useState(state.profile.targetScore || 500);
+  const [draftDaily, setDraftDaily] = useState(state.profile.dailyGoalQuestions || 15);
+
+  const openPlanModal = () => {
+    setDraftDate(state.profile.examDate || "");
+    setDraftTarget(state.profile.targetScore || 500);
+    setDraftDaily(state.profile.dailyGoalQuestions || 15);
+    setShowPlanModal(true);
+  };
+
+  const handleSavePlan = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateStudyPlan({
+      examDate: draftDate || undefined,
+      targetScore: draftTarget,
+      dailyGoalQuestions: draftDaily,
+    });
+    setShowPlanModal(false);
+  };
 
   const completedLessonsCount = Object.keys(state.completedLessons).length;
   const estimatedToeic = calculateEstimatedToeic(
@@ -79,10 +127,20 @@ export default function DashboardPage() {
             วิเคราะห์ความพร้อมสอบ KMITL Exit Exam และจุดอ่อนรายทักษะแบบเรียลไทม์
           </p>
         </div>
-        <Link href="/mock" className="btn-3d-orange px-5 py-2.5 text-sm inline-flex items-center gap-2 self-start">
-          <span>ทำ Mini-Mock วัดระดับ</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <button
+            type="button"
+            onClick={openPlanModal}
+            className="btn-3d-white px-4 py-2.5 text-sm inline-flex items-center gap-2"
+          >
+            <Pencil className="w-4 h-4 text-[#F26522]" />
+            <span>แก้ไขวันสอบ / เป้าหมาย</span>
+          </button>
+          <Link href="/mock" className="btn-3d-orange px-5 py-2.5 text-sm inline-flex items-center gap-2">
+            <span>ทำ Mini-Mock วัดระดับ</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
 
       {/* การ์ดใหญ่: Estimated TOEIC vs Target Score */}
@@ -187,9 +245,9 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-6 card-duo p-6">
           <h2 className="font-extrabold text-lg text-slate-800 mb-3">
-            กราฟวิเคราะห์ 4 ทักษะ (4-Skill Radar)
+            กราฟวิเคราะห์ 6 ทักษะ (6-Skill Radar)
           </h2>
-          <RadarChart skillStats={state.skillStats} size={270} />
+          <RadarChart skillStats={state.skillStats} size={280} />
         </div>
 
         <div className="lg:col-span-6 space-y-5">
@@ -213,10 +271,10 @@ export default function DashboardPage() {
 
             <div className="flex flex-wrap gap-2.5 pt-1">
               <Link
-                href={`/learn/${weakestMeta.suggestedLessonId}`}
+                href={`/practice/${weakestInfo.skill}`}
                 className="btn-3d-orange px-5 py-2.5 text-sm inline-flex items-center gap-2"
               >
-                <span>ฝึกด่าน {weakestMeta.name} ทันที</span>
+                <span>ฝึกทักษะ {weakestMeta.name} ทันที</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link href="/mistakes" className="btn-3d-white px-4 py-2.5 text-sm">
@@ -285,6 +343,133 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* ทางลัดฝึกครบ 6 ทักษะ */}
+      <div className="card-duo p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-extrabold text-lg text-slate-800">ฝึกแยกตามทักษะ (6 ทักษะ)</h2>
+          <span className="text-xs font-bold text-slate-400">คลิกเพื่อเลือกบทเรียน</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {(Object.keys(SKILL_META) as SkillType[]).map((sk) => {
+            const meta = SKILL_META[sk];
+            const Icon = meta.icon;
+            const stat = state.skillStats[sk] ?? { correct: 0, total: 0 };
+            const acc = getSkillAccuracy(stat);
+            return (
+              <Link
+                key={sk}
+                href={`/practice/${sk}`}
+                className="p-3.5 rounded-2xl bg-[#FFFBF7] border border-slate-200 hover:border-[#F26522] flex flex-col items-center text-center gap-2 transition-all hover:-translate-y-0.5"
+              >
+                <div className="w-10 h-10 rounded-full bg-orange-50 text-[#F26522] flex items-center justify-center">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="text-xs font-black text-slate-800">{meta.name}</div>
+                <div className="text-[11px] font-extrabold text-[#F26522]">{acc}%</div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Modal แก้ไขแผนการสอบ */}
+      {showPlanModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setShowPlanModal(false)}
+        >
+          <form
+            onSubmit={handleSavePlan}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm card-duo p-6 space-y-5 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900">แก้ไขแผนการสอบ</h3>
+              <button
+                type="button"
+                onClick={() => setShowPlanModal(false)}
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500"
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-extrabold text-slate-600 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[#F26522]" />
+                <span>วันที่จะสอบ TOEIC</span>
+              </label>
+              <input
+                type="date"
+                value={draftDate}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setDraftDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-[#F26522] focus:outline-none text-sm font-bold text-slate-800 bg-[#FFFBF7]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-extrabold text-slate-600 flex items-center gap-1.5">
+                <Target className="w-3.5 h-3.5 text-[#F26522]" />
+                <span>เป้าคะแนน (Target Score)</span>
+              </label>
+              <div className="grid grid-cols-5 gap-1.5">
+                {TARGET_OPTIONS.map((score) => (
+                  <button
+                    key={score}
+                    type="button"
+                    onClick={() => setDraftTarget(score)}
+                    className={`py-2 rounded-xl text-xs font-black border-2 transition-all ${
+                      draftTarget === score
+                        ? "bg-[#F26522] text-white border-[#C4470E]"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-orange-300"
+                    }`}
+                  >
+                    {score}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-extrabold text-slate-600">
+                เป้าหมายรายวัน (Daily Goal)
+              </label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {DAILY_OPTIONS.map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setDraftDaily(count)}
+                    className={`py-2 rounded-xl text-xs font-black border-2 transition-all ${
+                      draftDaily === count
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-orange-300"
+                    }`}
+                  >
+                    {count} ข้อ
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowPlanModal(false)}
+                className="flex-1 py-2.5 btn-3d-white text-xs"
+              >
+                ยกเลิก
+              </button>
+              <button type="submit" className="flex-1 py-2.5 btn-3d-orange text-xs">
+                บันทึกแผน
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

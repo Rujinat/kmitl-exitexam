@@ -11,16 +11,18 @@ interface RadarChartProps {
 }
 
 const AXES: { key: SkillType; label: string; labelTh: string; angleDeg: number }[] = [
-  { key: "vocab", label: "Vocab", labelTh: "คำศัพท์", angleDeg: -90 }, // Top
-  { key: "grammar", label: "Grammar", labelTh: "ไวยากรณ์", angleDeg: 0 }, // Right
-  { key: "reading", label: "Reading", labelTh: "การอ่าน", angleDeg: 90 }, // Bottom
-  { key: "listening", label: "Listening", labelTh: "การฟัง", angleDeg: 180 }, // Left
+  { key: "listening", label: "Listening", labelTh: "การฟัง", angleDeg: -90 },
+  { key: "reading", label: "Reading", labelTh: "การอ่าน", angleDeg: -30 },
+  { key: "grammar", label: "Grammar", labelTh: "ไวยากรณ์", angleDeg: 30 },
+  { key: "vocab", label: "Vocab", labelTh: "คำศัพท์", angleDeg: 90 },
+  { key: "writing", label: "Writing", labelTh: "การเขียน", angleDeg: 150 },
+  { key: "speaking", label: "Speaking", labelTh: "การพูด", angleDeg: 210 },
 ];
 
-/** กราฟเรดาร์ 4 ทักษะ (Pure SVG ไม่ต้องลง Chart Library) */
-export default function RadarChart({ skillStats, size = 260, compact = false }: RadarChartProps) {
+/** กราฟเรดาร์ 6 ทักษะ (Pure SVG Hexagon ไม่ต้องลง Chart Library) */
+export default function RadarChart({ skillStats, size = 280, compact = false }: RadarChartProps) {
   const center = size / 2;
-  const maxRadius = size * (compact ? 0.31 : 0.33);
+  const maxRadius = size * (compact ? 0.29 : 0.31);
   const rings = [25, 50, 75, 100];
 
   const getPoint = (angleDeg: number, percent: number) => {
@@ -42,10 +44,12 @@ export default function RadarChart({ skillStats, size = 260, compact = false }: 
   };
 
   const accuracies: Record<SkillType, number> = {
-    vocab: getSkillAccuracy(skillStats.vocab),
-    grammar: getSkillAccuracy(skillStats.grammar),
-    reading: getSkillAccuracy(skillStats.reading),
-    listening: getSkillAccuracy(skillStats.listening),
+    vocab: getSkillAccuracy(skillStats.vocab ?? { correct: 0, total: 0 }),
+    grammar: getSkillAccuracy(skillStats.grammar ?? { correct: 0, total: 0 }),
+    reading: getSkillAccuracy(skillStats.reading ?? { correct: 0, total: 0 }),
+    listening: getSkillAccuracy(skillStats.listening ?? { correct: 0, total: 0 }),
+    speaking: getSkillAccuracy(skillStats.speaking ?? { correct: 0, total: 0 }),
+    writing: getSkillAccuracy(skillStats.writing ?? { correct: 0, total: 0 }),
   };
 
   const dataPoints = AXES.map((axis) => getPoint(axis.angleDeg, accuracies[axis.key]));
@@ -59,7 +63,7 @@ export default function RadarChart({ skillStats, size = 260, compact = false }: 
         viewBox={`0 0 ${size} ${size}`}
         className="overflow-visible select-none"
         role="img"
-        aria-label="4-Skill TOEIC Radar Chart"
+        aria-label="6-Skill TOEIC Radar Chart"
       >
         {/* วงแหวนตาราง (Grid Rings) */}
         {rings.map((ring) => {
@@ -79,7 +83,7 @@ export default function RadarChart({ skillStats, size = 260, compact = false }: 
           );
         })}
 
-        {/* เส้นแกน 4 ทิศ */}
+        {/* เส้นแกน 6 ทิศ */}
         {AXES.map((axis) => {
           const end = getRawPoint(axis.angleDeg, 1);
           return (
@@ -111,7 +115,7 @@ export default function RadarChart({ skillStats, size = 260, compact = false }: 
             key={AXES[i].key}
             cx={p.x}
             cy={p.y}
-            r={compact ? 4 : 5}
+            r={compact ? 3.5 : 4.5}
             fill="#F26522"
             stroke="#FFFFFF"
             strokeWidth={2}
@@ -120,7 +124,7 @@ export default function RadarChart({ skillStats, size = 260, compact = false }: 
 
         {/* ป้ายชื่อทักษะและเปอร์เซ็นต์ */}
         {AXES.map((axis) => {
-          const labelPos = getRawPoint(axis.angleDeg, compact ? 1.36 : 1.32);
+          const labelPos = getRawPoint(axis.angleDeg, compact ? 1.42 : 1.38);
           const acc = accuracies[axis.key];
           return (
             <g key={`label-${axis.key}`}>
@@ -129,16 +133,16 @@ export default function RadarChart({ skillStats, size = 260, compact = false }: 
                 y={labelPos.y - 4}
                 textAnchor="middle"
                 className="fill-slate-700 font-bold"
-                style={{ fontSize: compact ? "11px" : "12px" }}
+                style={{ fontSize: compact ? "10px" : "11.5px" }}
               >
                 {axis.label}
               </text>
               <text
                 x={labelPos.x}
-                y={labelPos.y + 11}
+                y={labelPos.y + 10}
                 textAnchor="middle"
                 className="fill-[#F26522] font-extrabold"
-                style={{ fontSize: compact ? "11px" : "12px" }}
+                style={{ fontSize: compact ? "10px" : "11.5px" }}
               >
                 {acc}%
               </text>
@@ -149,20 +153,20 @@ export default function RadarChart({ skillStats, size = 260, compact = false }: 
 
       {/* Legend สรุปจำนวนข้อที่ทำ */}
       {!compact && (
-        <div className="mt-3 grid grid-cols-2 gap-2 w-full">
+        <div className="mt-4 grid grid-cols-2 gap-2 w-full">
           {AXES.map((axis) => {
-            const stat = skillStats[axis.key];
+            const stat = skillStats[axis.key] ?? { correct: 0, total: 0 };
             const acc = accuracies[axis.key];
             return (
               <div
                 key={axis.key}
                 className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs"
               >
-                <div>
+                <div className="min-w-0 truncate">
                   <span className="font-bold text-slate-700">{axis.label}</span>
                   <span className="text-slate-400 ml-1">({axis.labelTh})</span>
                 </div>
-                <div className="font-extrabold text-[#F26522]">
+                <div className="font-extrabold text-[#F26522] shrink-0 ml-1">
                   {acc}%{" "}
                   <span className="text-[10px] font-medium text-slate-400">
                     ({stat.correct}/{stat.total})

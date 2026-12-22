@@ -1,14 +1,37 @@
 import type { MockAttempt, SkillStat, SkillType } from "@/types";
 
 // ชื่อทักษะภาษาไทยสำหรับแสดงบนหน้า Dashboard และ Analytics
-const SKILL_LABELS_TH: Record<SkillType, string> = {
+export const SKILL_LABELS_TH: Record<SkillType, string> = {
   vocab: "คำศัพท์ (Vocabulary)",
   grammar: "ไวยากรณ์ (Grammar)",
   reading: "การอ่าน (Reading)",
   listening: "การฟัง (Listening)",
+  speaking: "การพูด (Speaking)",
+  writing: "การเขียน (Writing)",
 };
 
-const ALL_SKILLS: SkillType[] = ["vocab", "grammar", "reading", "listening"];
+export const ALL_SKILLS: SkillType[] = [
+  "listening",
+  "reading",
+  "grammar",
+  "vocab",
+  "speaking",
+  "writing",
+];
+
+/**
+ * สร้างอ็อบเจกต์สถิติทักษะเริ่มต้นครบทั้ง 6 ทักษะ ({ correct: 0, total: 0 })
+ */
+export function createEmptySkillStats(): Record<SkillType, SkillStat> {
+  return {
+    vocab: { correct: 0, total: 0 },
+    grammar: { correct: 0, total: 0 },
+    reading: { correct: 0, total: 0 },
+    listening: { correct: 0, total: 0 },
+    speaking: { correct: 0, total: 0 },
+    writing: { correct: 0, total: 0 },
+  };
+}
 
 /**
  * คำนวณเปอร์เซ็นต์ความแม่นยำ (0 - 100) ของทักษะนั้น ๆ
@@ -39,7 +62,7 @@ export function calculateStars(scorePercent: number): 0 | 1 | 2 | 3 {
 /**
  * ประมาณการคะแนน TOEIC (ช่วง 350 - 950 ปัดเศษเป็นหลัก 5)
  * เริ่มต้นที่ระดับพื้นฐาน A2 (~350) และปรับขึ้นตาม:
- * 1. ความแม่นยำเฉลี่ยของทั้ง 4 ทักษะ
+ * 1. ความแม่นยำเฉลี่ยของทั้ง 6 ทักษะ
  * 2. จำนวนบทเรียนที่เรียนจบแล้ว
  * 3. คะแนนจาก Mini Mock Test ล่าสุด (ถ้ามี)
  */

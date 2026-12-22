@@ -15,6 +15,8 @@ import {
   BookOpen,
   FileText,
   Languages,
+  Mic,
+  PenLine,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { PLACEMENT_QUESTIONS } from "@/data";
@@ -22,12 +24,13 @@ import {
   calculateDaysUntilExam,
   calculatePlacementToeic,
   calculateRecommendedDailyGoal,
+  createEmptySkillStats,
   getWeakestSkill,
 } from "@/lib/scoring";
 import { playClick, playLevelUp, stopSpeaking } from "@/lib/sound";
 import ListeningPlayer from "@/components/ListeningPlayer";
 import ScoreGaugeRadar from "@/components/ScoreGaugeRadar";
-import type { PlacementResult, SkillStat, SkillType } from "@/types";
+import type { PlacementResult, SkillType } from "@/types";
 
 const TARGET_PRESETS = [450, 500, 550, 600, 700];
 const DAILY_GOAL_OPTIONS = [10, 15, 20, 30];
@@ -37,6 +40,8 @@ const SKILL_BADGE: Record<SkillType, { label: string; icon: React.ComponentType<
   reading: { label: "การอ่าน (Reading)", icon: BookOpen },
   grammar: { label: "ไวยากรณ์ (Grammar)", icon: FileText },
   vocab: { label: "คำศัพท์ (Vocab)", icon: Languages },
+  speaking: { label: "การพูด (Speaking)", icon: Mic },
+  writing: { label: "การเขียน (Writing)", icon: PenLine },
 };
 
 function addDaysISO(days: number): string {
@@ -135,12 +140,7 @@ export default function OnboardingPage() {
     }
 
     // ประมวลผลมินิเทส 10 ข้อ
-    const skillStats: Record<SkillType, SkillStat> = {
-      vocab: { correct: 0, total: 0 },
-      grammar: { correct: 0, total: 0 },
-      reading: { correct: 0, total: 0 },
-      listening: { correct: 0, total: 0 },
-    };
+    const skillStats = createEmptySkillStats();
     const questionResults: boolean[] = [];
     const newMistakes: { questionId: string; wrongIndex: number }[] = [];
     let score = 0;

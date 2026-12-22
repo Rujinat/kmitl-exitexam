@@ -38,3 +38,77 @@
 - คู่มือ Git 3 Branch & สิ่งที่เพื่อน Frontend แก้ได้/ห้ามแก้: `docs/GITHUB_TEAM_GUIDE.md`
 - คู่มือ Deploy ฟรี & รัน SQL Migration v2: `docs/DEPLOY_GUIDE.md`
 - คู่มือพรีเซนต์และแก้โค้ดหน้างานโดยไม่ใช้ AI: `docs/PRESENT_CHEATSHEET.md`
+
+---
+
+# BLUEPRINT v3 — Full 6-Skill + Session Learning + Responsive Phone/iPad Spec
+
+> **สถานะ**: เสร็จสมบูรณ์แล้ว (ดูสรุปส่งต่อเพื่อนที่ `docs/FRONTEND_HANDOFF_V3.md`)
+
+## 6. ประวัติการแก้ไข (Changelog — แก้อะไร & ทำไมถึงแก้)
+
+| เวอร์ชัน | สิ่งที่เปลี่ยนแปลง | เหตุผลที่แก้ (Why) |
+|---|---|---|
+| **v1 (`a84bccb`)** | สร้างระบบหลัก 4 ทักษะ (`vocab/grammar/reading/listening`), 4 Units/16 ด่าน, 80 ข้อ, 64 Flashcards, Mini-Mock 16 ข้อ, Listening Lab (Web Speech API), Leaderboard, Supabase + Google Login | วางรากฐาน MVP ที่ใช้งานได้จริง 100% ฟรีทั้ง `localhost` และ Public URL (Vercel + Supabase) |
+| **v2 (`535502f`)** | เพิ่ม `/onboarding` (ตั้งวันสอบ `D-xx` + เป้าคะแนน + มินิเทส 10 ข้อ + วงแหวน `ScoreGaugeRadar`), ปรับหน้าแรก `/` เป็น Bento Dashboard สไตล์ Migii × KMITL Orange, เพิ่ม `/theory`, เพิ่ม SQL Migration v2 และคู่มือ `COMPLETE_MANUAL_FROM_ZERO.md` | ปรับหน้าหลักและโฟลว์วัดระดับให้ตรงกับความต้องการของเพื่อน (สไตล์ Migii) โดยยังคงธีม KMITL Orange และระบบเดิมทั้งหมด |
+| **v2.5 (`8edc339` โดยเพื่อนบน `frontend`)** | อัปเกรด `src/app/mock/page.tsx` เป็น Mock Exam Suite จับเวลาแยกทักษะ, ล็อกหน้า `/onboarding` ไม่ให้เข้าซ้ำหลังทำจบ, ปรับเมนู Mobile เป็น 6 แท็บ (เอา Leaderboard ออกชั่วคราวเพราะจอเล็กแน่นเกินไป) | เพิ่มความสมจริงของระบบสอบจำลอง และป้องกันผู้ใช้รีเซ็ตแผนวัดระดับโดยไม่ตั้งใจ |
+| **v3 (กำลังจะทำ)** | 1) Merge `origin/frontend` (`8edc339`) เข้า `main`<br>2) ขยายเป็น **6 ทักษะเต็มระบบ** (`+speaking`, `+writing`) + Radar 6 แฉก + DB Migration v3<br>3) เพิ่ม Grammar พื้นฐาน (`V. to be & S-V Agreement`, `Pronouns & Articles`, กลยุทธ์ Speaking/Writing) ใน `/theory`<br>4) เพิ่ม **Session เรียนแต่ละ Part (`/practice/[skill]`)** + **Mini-Lesson สั้น 1 นาที** ก่อนทำโจทย์ในทุกด่าน<br>5) คืน **Leaderboard 🏆** และแก้ Responsive มือถือ/iPad ให้ไม่แน่น<br>6) คงการล็อกมินิเทสครั้งแรกของเพื่อนไว้ แต่เพิ่มปุ่มแก้ **วันสอบ/เป้าคะแนน** ในหน้าแรกและ Dashboard | 1) เพื่อนขอเพิ่ม Speaking/Writing ให้ครบแนว TOEIC และขอเพิ่มบทเรียน Grammar `V. to be` + Session เรียนตามคำแนะนำอาจารย์ว่าต้องมีส่วนสอนเนื้อหาด้วย<br>2) แก้ปัญหาเมนูมือถือ/iPad แน่นจนต้องตัด Leaderboard ออก<br>3) เก็บ Mock Exam Suite ของเพื่อนไว้ครบโดยไม่ให้เกิด Conflict |
+
+---
+
+## 7. ขอบเขต Responsive มือถือ / iPad (พักไว้ก่อน — รอ Grill Me รอบถัดไป)
+
+- **ยังไม่ปรับเลย์เอาต์ Mobile / iPad Bottom Bar ในรอบ v3 นี้** (คงโครงสร้าง Mobile/iPad ปัจจุบันจาก `8edc339` ไว้ก่อน เพื่อรอตกลงร่วมกับผู้ใช้ในรอบ Grill Me ถัดไป)
+- ในรอบ v3 นี้ให้ **คืนปุ่ม `Leaderboard 🏆` เฉพาะบน Desktop Sidebar และการ์ดหน้าแรก `/`** เท่านั้น ไม่ต้องรื้อโครง Mobile Bottom Nav Bar ของเพื่อน
+
+---
+
+## 8. สเปกทางเทคนิค Blueprint v3 (สำหรับแตก Subagents)
+
+### 8.1 ขั้นตอนที่ 0 (ก่อนแตก Subagents): Merge `origin/frontend`
+- รัน `git merge origin/frontend` บน `main` (Fast-forward `535502f..8edc339`, 0 conflict) เพื่อเก็บ `src/app/mock/page.tsx` และ `src/app/onboarding/page.tsx` ของเพื่อนไว้ครบ
+
+### 8.2 Subagent 1 — Backend, DB Schema & State (6-Skill Upgrade)
+- **`src/types/index.ts`**:
+  - ขยาย `SkillType = "vocab" | "grammar" | "reading" | "listening" | "speaking" | "writing"`
+  - เพิ่มฟิลด์เสริมใน `Question`: `questionMode?: "choice" | "speaking" | "writing"`, `speakingTarget?: string`, `writingKeywords?: string[]`, `writingMinWords?: number`, `writingSample?: string`
+  - เพิ่ม `LessonStudyGuide` (`titleTh`, `summaryTh`, `bulletPoints: string[]`, `exampleEn`, `exampleTh`) และฟิลด์ `studyGuide?: LessonStudyGuide` ใน `Lesson`
+- **`supabase/schema.sql`**:
+  - อัปเดต `skill_stats` `CHECK (skill in ('vocab','grammar','reading','listening','speaking','writing'))`
+  - เพิ่มบล็อก **Migration v3** ท้ายไฟล์:
+    ```sql
+    alter table public.skill_stats drop constraint if exists skill_stats_skill_check;
+    alter table public.skill_stats add constraint skill_stats_skill_check
+      check (skill in ('vocab', 'grammar', 'reading', 'listening', 'speaking', 'writing'));
+    ```
+- **`src/lib/scoring.ts`**, **`src/lib/storage.ts`**, **`src/context/AppContext.tsx`**:
+  - อัปเดต `ALL_SKILLS` และ `SKILL_LABELS_TH` ให้ครบ 6 ทักษะ (`speaking: "การพูด (Speaking)"`, `writing: "การเขียน (Writing)"`)
+  - อัปเดต `DEFAULT_APP_STATE`, `loadLocalState`, `loadCloudState`, `mergeGuestIntoCloud`, `completeLesson`, `recordMockAttempt`, `completePlacementTest` ให้รองรับ 6 ทักษะ (Backward-compatible กับข้อมูล 4 ทักษะเดิมใน LocalStorage!)
+
+### 8.3 Subagent 2 — TOEIC Content Engine (v3)
+- **`src/data/theory.ts`**: เพิ่ม 4 บทเรียนใหม่ (รวมเป็น 10 บท):
+  1. `V. to be & Subject-Verb Agreement` (A2 — ตามคำขอเพื่อน!)
+  2. `Pronouns & Articles (a / an / the)` (A2)
+  3. `TOEIC Speaking Strategies (Read Aloud & Respond)` (A2+)
+  4. `TOEIC Writing Strategies (Sentence & Business Email)` (B1)
+- **`src/data/units.ts`**: เพิ่มด่าน `speaking` และ `writing` ในทุก Unit (4 Units × 6 ด่าน = **24 ด่าน**) + ใส่ `studyGuide` (Mini-Lesson สั้น 1 นาที) ให้ครบทุกด่าน!
+- **`src/data/questions.ts`**: เพิ่มข้อสอบ **Speaking (20 ข้อ — มี `speakingTarget` สำหรับไมค์ + `choices` สำรอง)** และ **Writing (20 ข้อ — มี `writingKeywords`, `writingMinWords`, `writingSample` + `choices` สำรอง)** รวมเป็น **120 ข้อ**!
+- **`src/data/mockExam.ts`**: เพิ่มข้อสอบ `speaking` (2 ข้อ) และ `writing` (2 ข้อ) แบบ Multiple-Choice รวมเป็น **20 ข้อ** เพื่อให้ Mock Exam Suite ของเพื่อนทดสอบครบ 6 ทักษะ!
+
+### 8.4 Subagent 3 — Frontend UI & Interactive Labs (6-Skill + Responsive)
+- **`src/components/SpeakingRecorder.tsx`** (NEW): ไมโครโฟน **Web Speech Recognition API ฟรี 100%** แสดงเสียงที่พูดสด + คำนวณ `% Word Match` + ปุ่มฟังเสียงตัวอย่าง (`speakText`) + ช่องพิมพ์สำรอง (เผื่อเครื่องไม่มีไมค์)
+- **`src/components/WritingBox.tsx`** (NEW): กล่องเขียนประโยค/อีเมล ตรวจคำบังคับ (`writingKeywords`) + จำนวนคำ (`writingMinWords`) + ปุ่มดูเฉลยตัวอย่าง (`writingSample`)
+- **`src/components/RadarChart.tsx`** & **`src/components/ScoreGaugeRadar.tsx`**: อัปเกรดเป็น **กราฟเรดาร์ 6 แฉก** (มุม `-90, -30, 30, 90, 150, 210` องศา) สวยสมดุลไม่ทับกัน
+- **`src/app/practice/[skill]/page.tsx`** (NEW): **หน้าเลือก Session / Part ของแต่ละทักษะ** แสดงบททฤษฎีที่เกี่ยวข้อง + รายการด่านทั้งหมดของทักษะนั้น (Unit 1–4) พร้อมดาวและความคืบหน้า
+- **`src/app/learn/[lessonId]/page.tsx`**: เพิ่มขั้นตอน **Mini-Lesson สั้น 1 นาที** (อ่าน `lesson.studyGuide` ก่อนกด "เข้าใจแล้ว เริ่มฝึก 5 ข้อ!") + รองรับ `SpeakingRecorder` และ `WritingBox` ในด่าน Speaking/Writing
+- **`src/app/page.tsx`** & **`src/components/Navbar.tsx`**:
+  - ปรับปุ่มการฝึกอบรมเป็น **6 ทักษะ** กดแล้วเข้า `/practice/[skill]`
+  - คืน **Leaderboard 🏆** บน Desktop Sidebar และการ์ดหน้าแรก `/` (**ยังไม่แก้ Mobile/iPad Bottom Bar — คงของเดิมไว้รอ Grill Me รอบถัดไป**)
+  - คงการล็อก `/onboarding` ของเพื่อนไว้ แต่เพิ่มปุ่ม/Modal เล็กๆ แก้ **วันสอบ (`D-xx`) / เป้าคะแนน** บนหน้าแรก & `/dashboard`
+- **`src/app/mock/page.tsx`**: อัปเดต `ALL_SKILLS`, `SECONDS_PER_SKILL`, `SKILL_META` ใน Mock Suite ของเพื่อนให้รองรับ 6 ทักษะครบถ้วน (เก็บฟีเจอร์ Mock Suite ของเพื่อนไว้ 100%!)
+
+### 8.5 Verification & Git Sync (หลัง Subagents เสร็จ)
+- อัปเดต Changelog ใน `docs/GITHUB_TEAM_GUIDE.md`, `docs/PRESENT_CHEATSHEET.md`, `docs/COMPLETE_MANUAL_FROM_ZERO.md`
+- รัน `npm run build` ตรวจสอบผ่าน 100% ทุกเส้นทาง
+- Commit & Push Sync ทั้ง 3 Branch (`main`, `backend`, `frontend`) เพื่อให้เว็บจริงอัปเดตและเพื่อน `git pull origin frontend` ได้โดยไม่ชนกัน
+

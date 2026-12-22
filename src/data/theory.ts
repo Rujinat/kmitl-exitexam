@@ -191,4 +191,128 @@ export const THEORY_TOPICS: TheoryTopic[] = [
     toeicHackTh:
       "ฝึกจับเวลาจริงในโหมด 'Mini-Mock Exam' เพื่อบริหารเวลาให้เฉลี่ยไม่เกินข้อละ 45 วินาที!",
   },
+  {
+    id: "theory-v-to-be",
+    skill: "grammar",
+    level: "A2",
+    titleTh: "V. to be & Subject-Verb Agreement (กริยาต้องผันตามประธาน)",
+    subtitleEn: "is / am / are / was / were / been · Passive & Adj",
+    summaryTh:
+      "พื้นฐานที่ออกสอบแทบทุกหน้า! เข้าใจการใช้ Verb to be ให้ขาดทั้งรูปเอกพจน์-พหูพจน์, การวาง Adj/V-ing และ Passive Voice (be + V3)",
+    keyPoints: [
+      {
+        heading: "1. เลือก is / am / are / was / were ให้ตรงประธานและเวลา",
+        detailTh: "เอกพจน์ใช้ is / was (The report, Each student, Everyone) · พหูพจน์ใช้ are / were (Employees, Reports) · I ใช้ am / was",
+        exampleEn: "Each of the reports is ready for review.",
+        exampleTh: "ประธานแท้คือ Each (เอกพจน์) ไม่ใช่ reports จึงใช้ is",
+      },
+      {
+        heading: "2. หลัง V. to be ตามด้วยอะไรได้บ้าง?",
+        detailTh: "ตามได้ 4 แบบหลัก: คำนาม (a manager), Adjective (efficient), V-ing (กำลังทำ), และ V3 (ถูกกระทำ - Passive Voice)",
+        exampleEn: "The new software is reliable and is being tested now.",
+        exampleTh: "is + Adjective (reliable) และ is being + V3 (กำลังถูกทดสอบ)",
+      },
+      {
+        heading: "3. รูปหลัง Modal และ have/has/had",
+        detailTh: "หลัง Modal (will, must, can, should) ใช้ be ไม่ผัน · หลัง have/has/had ใช้ been เท่านั้น",
+        exampleEn: "The invoice will be sent after it has been approved.",
+        exampleTh: "will + be + V3 และ has + been + V3 — ห้ามสลับรูปเด็ดขาด",
+      },
+    ],
+    toeicHackTh:
+      "เจอช่องว่างหลัง is/are/was/were/be/been ให้ถามตัวเองทันที: ประธาน 'ทำเอง' (V-ing / Adj) หรือ 'ถูกกระทำ' (V3)? แยกออกได้คะแนนชัวร์!",
+  },
+  {
+    id: "theory-pronouns-articles",
+    skill: "grammar",
+    level: "A2",
+    titleTh: "Pronouns & Articles (คำสรรพนามและ a / an / the)",
+    subtitleEn: "Subject · Object · Possessive · Reflexive · Articles",
+    summaryTh:
+      "ข้อสอบ Part 5 มักให้ตารางสรรพนามมาเลือก (เช่น he / him / his / himself) และทดสอบการใช้ a / an / the หน้าคำนามนับได้ในประโยคธุรกิจ",
+    keyPoints: [
+      {
+        heading: "1. แยกตำแหน่งคำสรรพนาม (Pronouns) ให้ขาด",
+        detailTh: "หน้ากริยา = Subject (he/she/they) · หลังกริยา/Preposition = Object (him/her/them) · หน้าคำนาม = Possessive (his/her/their)",
+        exampleEn: "Ms. Mali updated her slides before she presented them.",
+        exampleTh: "her + slides (หน้าคำนาม) · she + presented (หน้ากริยา) · presented + them (กรรม)",
+      },
+      {
+        heading: "2. Reflexive Pronouns (-self / -selves)",
+        detailTh: "ใช้เมื่อประธานกับกรรมเป็นคนเดียวกัน หรือวางท้ายประโยค/หลัง by เพื่อเน้นว่า 'ทำด้วยตัวเอง'",
+        exampleEn: "The director approved the budget himself.",
+        exampleTh: "ใช้ himself เน้นว่าผู้อำนวยการเป็นคนอนุมัติด้วยตนเอง (มักใช้คู่กับ by + oneself = ตามลำพัง)",
+      },
+      {
+        heading: "3. การใช้ Articles (a / an / the)",
+        detailTh: "a + เสียงพยัญชนะ (a uniform, a report) · an + เสียงสระ (an hour, an email) · the + คำนามเจาะจงที่รู้กันแล้วทั้งผู้พูดและผู้ฟัง",
+        exampleEn: "Please send an updated file to the manager.",
+        exampleTh: "an นำหน้าเสียงสระ (updated) และ the เจาะจงผู้จัดการที่ทีมรู้จักกันอยู่แล้ว",
+      },
+    ],
+    toeicHackTh:
+      "จำเสียง ไม่ใช่ตัวอักษร! 'an hour' (เสียง อ) แต่ 'a university' (เสียง ย) และเมื่อเจอช่องว่างหน้า Noun โดดๆ เอกพจน์ที่นับได้ ต้องมี a/an/the หรือ my/his/their นำหน้าเสมอ!",
+  },
+  {
+    id: "theory-speaking",
+    skill: "speaking",
+    level: "A2+",
+    titleTh: "TOEIC Speaking Strategies (Read Aloud & Respond)",
+    subtitleEn: "Word Stress · Intonation · Polite Workplace Answers",
+    summaryTh:
+      "ฝึกออกเสียงให้ชัดเจน จังหวะธรรมชาติ และตอบคำถามในบริบทการทำงานอย่างสุภาพ กระชับ และตรงประเด็นตามเกณฑ์คะแนน TOEIC Speaking",
+    keyPoints: [
+      {
+        heading: "1. เน้นคำสำคัญ (Content Words Stress)",
+        detailTh: "อ่านออกเสียงหนักขึ้นที่คำนาม กริยาหลัก Adjective และตัวเลข ส่วนคำเชื่อมสั้นๆ อย่าง a/the/to/of ให้อ่านเบาและต่อเนื่อง",
+        exampleEn: "The **meeting** **starts** at **ten** **o'clock** in **Room** **B**.",
+        exampleTh: "เน้นจังหวะที่คำบอกใจความสำคัญ ช่วยให้ผู้ฟังจับประเด็นได้ทันทีและน้ำเสียงเป็นธรรมชาติ",
+      },
+      {
+        heading: "2. น้ำเสียงสูง-ต่ำ (Intonation)",
+        detailTh: "ประโยคบอกเล่าและคำถาม WH (Who/When/Where) ลงเสียงต่ำท้ายประโยค · คำถาม Yes/No และรายการหลายตัวเลือกขึ้นเสียงสูงก่อนตัวสุดท้าย",
+        exampleEn: "Could you send the file today ↗, or would Friday ↘ work better?",
+        exampleTh: "ยกเสียงสูงที่ตัวเลือกแรก (today) แล้วลงเสียงต่ำที่ตัวเลือกสุดท้าย (Friday)",
+      },
+      {
+        heading: "3. โครงสร้างตอบคำถามสั้นแบบมืออาชีพ",
+        detailTh: "ใช้สูตร 3 ส่วน: ตอบตรงประเด็น (Yes/No หรือข้อมูลหลัก) + เหตุผลสั้นๆ + ข้อเสนอแนะสุภาพ",
+        exampleEn: "I'm afraid I'm unavailable today, but I can meet tomorrow morning.",
+        exampleTh: "ฟังดูสุภาพและเป็นมืออาชีพกว่าการตอบแค่ 'No, I can't.'",
+      },
+    ],
+    toeicHackTh:
+      "หยุดพักหายใจสั้นๆ ตรงเครื่องหมายจุลภาค (,) และจุด (.) เสมอ! อย่ารีบอ่านรวดเดียวเพราะจะทำให้คำสำคัญไม่ชัดและคะแนน Fluency ตก",
+  },
+  {
+    id: "theory-writing",
+    skill: "writing",
+    level: "B1",
+    titleTh: "TOEIC Writing Strategies (Sentence & Business Email)",
+    subtitleEn: "Clear S+V+O · Email Structure · Polite Connectors",
+    summaryTh:
+      "เขียนประโยคและอีเมลธุรกิจให้คะแนนสูงได้ไม่ยาก เน้นโครงสร้างชัดเจน ไวยากรณ์เป๊ะ และใช้โทนเสียงสุภาพตามมารยาทที่ทำงานสากล",
+    keyPoints: [
+      {
+        heading: "1. โครงสร้างประโยค S + V + O ที่แข็งแรง",
+        detailTh: "เริ่มจากประธาน + กริยาแท้ + กรรมให้ครบ แล้วค่อยเติมส่วนขยายเวลา/สถานที่/จุดประสงค์ท้ายประโยค หลีกเลี่ยงประโยคยาวเกินจำเป็น",
+        exampleEn: "Please submit the itemized receipts by Friday to receive reimbursement.",
+        exampleTh: "คำสั่งชัดเจน ครบองค์ประกอบ (ทำอะไร + เมื่อไหร่ + เพื่ออะไร)",
+      },
+      {
+        heading: "2. โครงสร้างอีเมลธุรกิจ 3 ท่อนมาตรฐาน",
+        detailTh: "เปิด: I am writing to... (บอกวัตถุประสงค์) · เนื้อหา: ใส่รายละเอียดวันเวลา/ข้อเสนอ · ปิด: Please let me know if you have any questions.",
+        exampleEn: "I am writing to confirm our meeting scheduled for Thursday at 2:00 P.M.",
+        exampleTh: "บอกจุดประสงค์ได้ตั้งแต่ประโยคแรก ผู้รับอ่านจบไวและเข้าใจทันที",
+      },
+      {
+        heading: "3. คำเชื่อมและวลีสุภาพระดับ B1",
+        detailTh: "แทนที่จะใช้ 'I want' ให้ใช้ 'I would like to...' / 'Could you please...' และเชื่อมเหตุผลด้วย 'due to', 'because', 'however'",
+        exampleEn: "Due to the delay, could you please expedite the shipment urgently?",
+        exampleTh: "สุภาพ เป็นทางการ และได้คะแนนระดับ Professional Tone สูงขึ้นทันที",
+      },
+    ],
+    toeicHackTh:
+      "หลังเขียนเสร็จ ให้ตรวจเช็ก 3 จุดใน 10 วินาที: (1) ตัวพิมพ์ใหญ่ต้นประโยคและจุดจบ (2) ประธาน-กริยาเอกพจน์/พหูพจน์ (3) คีย์เวิร์ดครบตามที่โจทย์สั่ง!",
+  },
 ];

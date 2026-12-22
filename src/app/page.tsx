@@ -22,6 +22,11 @@ import {
   Sparkles,
   Target,
   Clock,
+  Mic,
+  PenLine,
+  Trophy,
+  Pencil,
+  X,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { UNITS, FLASHCARDS } from "@/data";
@@ -43,7 +48,11 @@ const TRAINING_SKILLS: {
   { key: "reading", labelTh: "การอ่าน", icon: BookOpen },
   { key: "grammar", labelTh: "ไวยากรณ์", icon: FileText },
   { key: "vocab", labelTh: "คำศัพท์", icon: Languages },
+  { key: "speaking", labelTh: "การพูด", icon: Mic },
+  { key: "writing", labelTh: "การเขียน", icon: PenLine },
 ];
+
+const TARGET_PRESETS = [450, 500, 550, 600, 700];
 
 /**
  * หน้าหลักสไตล์ Migii × KMITL Orange (Blueprint v2)
@@ -53,8 +62,26 @@ const TRAINING_SKILLS: {
  */
 export default function HomePage() {
   const router = useRouter();
-  const { state, hydrated, openAuthModal } = useApp();
+  const { state, hydrated, openAuthModal, updateStudyPlan } = useApp();
   const [selectedUnitId, setSelectedUnitId] = useState<number>(1);
+  const [showPlanModal, setShowPlanModal] = useState<boolean>(false);
+  const [draftExamDate, setDraftExamDate] = useState<string>("");
+  const [draftTargetScore, setDraftTargetScore] = useState<number>(500);
+
+  const openPlanModal = () => {
+    setDraftExamDate(state.profile.examDate || "");
+    setDraftTargetScore(state.profile.targetScore || 500);
+    setShowPlanModal(true);
+  };
+
+  const handleSavePlan = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateStudyPlan({
+      examDate: draftExamDate || undefined,
+      targetScore: draftTargetScore,
+    });
+    setShowPlanModal(false);
+  };
 
   // พาผู้ใช้ใหม่เข้าหน้า Onboarding (ตั้งวันสอบ + มินิเทส 10 ข้อ — มีปุ่มข้ามได้)
   useEffect(() => {
@@ -64,6 +91,7 @@ export default function HomePage() {
   }, [hydrated, state.profile.onboardingCompleted, router]);
 
   const completedCount = Object.keys(state.completedLessons).length;
+  const totalLessons = UNITS.reduce((sum, u) => sum + u.lessons.length, 0);
   const unresolvedMistakes = state.mistakes.filter((m) => !m.resolved).length;
 
   const estimatedToeic = useMemo(() => {
@@ -102,21 +130,6 @@ export default function HomePage() {
   const nextLessonInUnit =
     activeUnit.lessons.find((l) => !state.completedLessons[l.id]) ??
     activeUnit.lessons[0];
-
-  // หาด่านที่เหมาะสมเมื่อกดปุ่ม "การฝึกอบรม" แยก 4 ทักษะ
-  const getNextLessonForSkill = (skill: SkillType) => {
-    for (const u of UNITS) {
-      const lesson = u.lessons.find(
-        (l) => l.skill === skill && !state.completedLessons[l.id]
-      );
-      if (lesson) return lesson.id;
-    }
-    for (const u of UNITS) {
-      const lesson = u.lessons.find((l) => l.skill === skill);
-      if (lesson) return lesson.id;
-    }
-    return "u1-l1";
-  };
 
   // สรุปประวัติล่าสุด (Mock / Placement / Lesson)
   const latestActivity = useMemo(() => {
@@ -186,12 +199,18 @@ export default function HomePage() {
         {/* ===== TOP COUNTDOWN BAR (D-59) ===== */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border-2 border-orange-200/80 shadow-sm">
+            <button
+              type="button"
+              onClick={openPlanModal}
+              title="แก้ไขวันสอบ / เป้าคะแนน"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border-2 border-orange-200/80 hover:border-[#F26522] shadow-sm transition-colors"
+            >
               <Calendar className="w-4 h-4 text-[#F26522]" />
               <span className="text-xs font-black text-slate-800">
                 {daysLeft !== null ? `D-${daysLeft}` : "ยังไม่ได้ตั้งวันสอบ"}
               </span>
-            </div>
+              <Pencil className="w-3 h-3 text-slate-400" />
+            </button>
 
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 border border-slate-200/80 text-xs font-bold text-slate-600">
               <Sparkles className="w-3.5 h-3.5 text-[#F26522]" />
@@ -199,19 +218,30 @@ export default function HomePage() {
             </span>
           </div>
 
-          {(!state.profile.examDate || !state.placementResult) && (
-            <Link
-              href="/onboarding"
-              className="text-xs font-extrabold text-[#D85315] hover:underline inline-flex items-center gap-1"
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={openPlanModal}
+              className="text-xs font-extrabold text-slate-500 hover:text-[#F26522] inline-flex items-center gap-1 transition-colors"
             >
-              <Target className="w-3.5 h-3.5" />
-              <span>
-                {!state.profile.examDate
-                  ? "ตั้งวันสอบ & วัดระดับ"
-                  : "ทำมินิเทสวัดระดับ"}
-              </span>
-            </Link>
-          )}
+              <Pencil className="w-3 h-3" />
+              <span>แก้ไขวันสอบ / เป้าคะแนน</span>
+            </button>
+
+            {(!state.profile.examDate || !state.placementResult) && (
+              <Link
+                href="/onboarding"
+                className="text-xs font-extrabold text-[#D85315] hover:underline inline-flex items-center gap-1"
+              >
+                <Target className="w-3.5 h-3.5" />
+                <span>
+                  {!state.profile.examDate
+                    ? "ตั้งวันสอบ & วัดระดับ"
+                    : "ทำมินิเทสวัดระดับ"}
+                </span>
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* ===== MAIN 2-COLUMN BENTO GRID (สไตล์รูปที่ 1) ===== */}
@@ -478,7 +508,7 @@ export default function HomePage() {
                     ≡
                   </div>
                   <div className="text-sm font-black text-slate-800 mt-1.5">
-                    {completedCount}/16
+                    {completedCount}/{totalLessons}
                   </div>
                   <div className="text-[10px] font-bold text-slate-400">ด่านที่จบ</div>
                 </Link>
@@ -501,23 +531,23 @@ export default function HomePage() {
 
           {/* ---------------- ฝั่งขวา (5 คอลัมน์) ---------------- */}
           <div className="lg:col-span-5 space-y-5">
-            {/* ===== การฝึกอบรม (4 ปุ่มทักษะตรง TOEIC จริง) ===== */}
+            {/* ===== การฝึกอบรม (6 ปุ่มทักษะตรงสู่หน้าเลือกบทเรียน) ===== */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <h2 className="text-xs font-black text-slate-600">การฝึกอบรม</h2>
+                <h2 className="text-xs font-black text-slate-600">การฝึกอบรม (6 ทักษะ)</h2>
                 <span className="text-[11px] font-bold text-[#D85315]">
                   ควรเน้น: {weakestSkill.labelTh.split(" ")[0]}
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-3 gap-2.5">
                 {TRAINING_SKILLS.map((skill) => {
                   const Icon = skill.icon;
                   const isWeakest = weakestSkill.skill === skill.key;
                   return (
                     <Link
                       key={skill.key}
-                      href={`/learn/${getNextLessonForSkill(skill.key)}`}
+                      href={`/practice/${skill.key}`}
                       className={`card-duo py-3.5 px-2 flex flex-col items-center gap-2 hover:border-[#F26522] hover:-translate-y-0.5 transition-all ${
                         isWeakest ? "border-orange-300 bg-orange-50/30" : ""
                       }`}
@@ -600,11 +630,32 @@ export default function HomePage() {
                       สถิติ & จุดอ่อน
                     </div>
                     <div className="text-xs text-slate-400 mt-0.5">
-                      วิเคราะห์คะแนน 4 ทักษะ
+                      วิเคราะห์คะแนน 6 ทักษะ
                     </div>
                   </div>
                 </Link>
               </div>
+
+              {/* การ์ด Leaderboard กู้คืนบนหน้าแรก (คู่กับแดชบอร์ดสถิติ) */}
+              <Link
+                href="/leaderboard"
+                className="card-duo p-4 flex items-center justify-between gap-3 bg-gradient-to-r from-amber-50/80 via-white to-orange-50/60 border-amber-200/90 hover:border-[#F26522] hover:-translate-y-0.5 transition-all"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <Trophy className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-black text-slate-800">
+                      Leaderboard 🏆 อันดับผู้เรียน
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5 truncate">
+                      XP สะสมของคุณ {state.profile.totalXp} XP · ดูอันดับเพื่อนชาวลาดกระบัง
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="w-5 h-5 text-amber-500 shrink-0" />
+              </Link>
             </div>
 
             {/* ===== การ์ดชวน Guest ล็อกอิน Google เพื่อบันทึกความคืบหน้า ===== */}
@@ -636,6 +687,87 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+
+      {/* ===== Compact Modal แก้ไขวันสอบ / เป้าคะแนน (ไม่เปิดให้เข้า Onboarding ซ้ำ) ===== */}
+      {showPlanModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setShowPlanModal(false)}
+        >
+          <form
+            onSubmit={handleSavePlan}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm card-duo p-6 space-y-5 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900">
+                แก้ไขวันสอบ / เป้าคะแนน
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowPlanModal(false)}
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500"
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-extrabold text-slate-600 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[#F26522]" />
+                <span>วันที่จะสอบ TOEIC</span>
+              </label>
+              <input
+                type="date"
+                value={draftExamDate}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setDraftExamDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-[#F26522] focus:outline-none text-sm font-bold text-slate-800 bg-[#FFFBF7]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-extrabold text-slate-600 flex items-center gap-1.5">
+                <Target className="w-3.5 h-3.5 text-[#F26522]" />
+                <span>เป้าคะแนน (Target Score)</span>
+              </label>
+              <div className="grid grid-cols-5 gap-1.5">
+                {TARGET_PRESETS.map((score) => (
+                  <button
+                    key={score}
+                    type="button"
+                    onClick={() => setDraftTargetScore(score)}
+                    className={`py-2 rounded-xl text-xs font-black border-2 transition-all ${
+                      draftTargetScore === score
+                        ? "bg-[#F26522] text-white border-[#C4470E]"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-orange-300"
+                    }`}
+                  >
+                    {score}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowPlanModal(false)}
+                className="flex-1 py-2.5 btn-3d-white text-xs"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 btn-3d-orange text-xs"
+              >
+                บันทึกการเปลี่ยนแปลง
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

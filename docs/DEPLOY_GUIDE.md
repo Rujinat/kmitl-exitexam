@@ -22,6 +22,7 @@ npm run dev
    - ไปที่เมนู **SQL Editor** (แถบซ้าย) → กด **New query**
    - เปิดไฟล์ `supabase/schema.sql` ในโปรเจกต์ → ก๊อปปี้ทั้งหมดไปวาง → กด **Run**
    - *(สำหรับคนที่สร้างตาราง v1 ไปแล้ว ให้รันเฉพาะ 5 บรรทัดล่างสุด `Migration v2` ใน `supabase/schema.sql` เพื่อเพิ่มคอลัมน์ `exam_date`, `daily_goal_questions`, `daily_questions_done`, `daily_progress_date`, `onboarding_completed` โดยไม่ลบข้อมูลเดิม)*
+   - *(สำหรับอัปเกรด v3 ขยายเป็น 6 ทักษะ: รันบล็อก `Migration v3` ท้ายไฟล์ `supabase/schema.sql` เพื่ออัปเดต CHECK constraint ของตาราง `skill_stats` ให้รองรับ `speaking` และ `writing`)*
 4. เอา API Keys มาใส่ในโปรเจกต์:
    - ไปที่ **Project Settings → API**
    - คัดลอก **Project URL** และ **anon public key**

@@ -13,10 +13,21 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { getQuestionById } from "@/data";
+import { SKILL_LABELS_TH } from "@/lib/scoring";
 import { playClick, playCorrect, playWrong, stopSpeaking } from "@/lib/sound";
+import type { SkillType } from "@/types";
 import ListeningPlayer from "@/components/ListeningPlayer";
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"] as const;
+
+const SKILL_BADGE_STYLE: Record<SkillType, string> = {
+  listening: "bg-sky-50 text-sky-700",
+  reading: "bg-emerald-50 text-emerald-700",
+  grammar: "bg-violet-50 text-violet-700",
+  vocab: "bg-amber-50 text-amber-700",
+  speaking: "bg-orange-50 text-[#D85315]",
+  writing: "bg-rose-50 text-rose-700",
+};
 
 export default function MistakesVaultPage() {
   const { state, resolveMistake } = useApp();
@@ -285,11 +296,17 @@ export default function MistakesVaultPage() {
             <div key={mistake.id} className="card-duo p-5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[11px] font-extrabold uppercase">
-                    {question.skill} • Part {question.toeicPart}
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                      SKILL_BADGE_STYLE[question.skill] ?? "bg-rose-100 text-rose-600"
+                    }`}
+                  >
+                    {SKILL_LABELS_TH[question.skill] ?? question.skill} • Part {question.toeicPart}
                   </span>
                   <span className="text-xs text-slate-400">
-                    เคยตอบผิด: ข้อ {CHOICE_LETTERS[mistake.wrongIndex]}
+                    {question.questionMode === "speaking" || question.questionMode === "writing"
+                      ? `โหมด${question.questionMode === "speaking" ? "การพูด" : "การเขียน"} (ยังไม่ผ่าน)`
+                      : `เคยตอบผิด: ข้อ ${CHOICE_LETTERS[mistake.wrongIndex] ?? "A"}`}
                   </span>
                 </div>
                 <span className="text-xs font-extrabold text-[#F26522]">รอซ่อม (+10 XP)</span>

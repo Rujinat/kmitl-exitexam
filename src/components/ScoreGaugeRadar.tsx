@@ -14,9 +14,11 @@ interface ScoreGaugeRadarProps {
 
 const RADAR_AXES: { key: SkillType; labelTh: string; angleDeg: number }[] = [
   { key: "listening", labelTh: "การฟัง", angleDeg: -90 },
-  { key: "vocab", labelTh: "คำศัพท์", angleDeg: 0 },
-  { key: "reading", labelTh: "การอ่านจับใจความ", angleDeg: 90 },
-  { key: "grammar", labelTh: "ไวยากรณ์", angleDeg: 180 },
+  { key: "reading", labelTh: "การอ่าน", angleDeg: -30 },
+  { key: "grammar", labelTh: "ไวยากรณ์", angleDeg: 30 },
+  { key: "vocab", labelTh: "คำศัพท์", angleDeg: 90 },
+  { key: "writing", labelTh: "การเขียน", angleDeg: 150 },
+  { key: "speaking", labelTh: "การพูด", angleDeg: 210 },
 ];
 
 /** แปลงมุม (องศา) เป็นพิกัด x, y บนวงกลม */
@@ -43,19 +45,19 @@ function describeArc(
 }
 
 /**
- * คอมโพเนนต์วงแหวนคะแนน TOEIC (10 -> 990) ล้อม Radar Chart 4 ทักษะ
+ * คอมโพเนนต์วงแหวนคะแนน TOEIC (10 -> 990) ล้อม Radar Chart 6 ทักษะ
  * ออกแบบสไตล์หน้าผลลัพธ์ Placement Test (โทนขาวคลีนตัดส้ม KMITL)
  */
 export default function ScoreGaugeRadar({
   currentScore,
   targetScore,
   skillStats,
-  size = 330,
+  size = 340,
 }: ScoreGaugeRadarProps) {
   const cx = size / 2;
   const cy = size / 2;
-  const arcRadius = size * 0.43;
-  const radarRadius = size * 0.22;
+  const arcRadius = size * 0.44;
+  const radarRadius = size * 0.2;
 
   // วงแหวนเริ่มที่ -135 องศา (ล่างซ้าย = 10 คะแนน) ถึง +135 องศา (ล่างขวา = 990 คะแนน)
   const startDeg = -135;
@@ -75,12 +77,14 @@ export default function ScoreGaugeRadar({
   const minLabelPos = polarToCartesian(cx, cy, arcRadius + 16, startDeg);
   const maxLabelPos = polarToCartesian(cx, cy, arcRadius + 16, endDeg);
 
-  // คำนวณจุด Radar 4 ทักษะด้านในวงแหวน
+  // คำนวณจุด Radar 6 ทักษะด้านในวงแหวน
   const accuracies: Record<SkillType, number> = {
-    listening: getSkillAccuracy(skillStats.listening),
-    vocab: getSkillAccuracy(skillStats.vocab),
-    reading: getSkillAccuracy(skillStats.reading),
-    grammar: getSkillAccuracy(skillStats.grammar),
+    listening: getSkillAccuracy(skillStats.listening ?? { correct: 0, total: 0 }),
+    vocab: getSkillAccuracy(skillStats.vocab ?? { correct: 0, total: 0 }),
+    reading: getSkillAccuracy(skillStats.reading ?? { correct: 0, total: 0 }),
+    grammar: getSkillAccuracy(skillStats.grammar ?? { correct: 0, total: 0 }),
+    speaking: getSkillAccuracy(skillStats.speaking ?? { correct: 0, total: 0 }),
+    writing: getSkillAccuracy(skillStats.writing ?? { correct: 0, total: 0 }),
   };
 
   const radarPoint = (angleDeg: number, percent: number) => {
@@ -127,7 +131,7 @@ export default function ScoreGaugeRadar({
           viewBox={`0 0 ${size} ${size}`}
           className="overflow-visible select-none"
           role="img"
-          aria-label="TOEIC Score Gauge and 4-Skill Radar"
+          aria-label="TOEIC Score Gauge and 6-Skill Radar"
         >
           <defs>
             <linearGradient id="kmitlArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -269,7 +273,7 @@ export default function ScoreGaugeRadar({
 
           {/* ชื่อทักษะ + เปอร์เซ็นต์รอบเรดาร์ */}
           {RADAR_AXES.map((axis) => {
-            const pos = radarRawPoint(axis.angleDeg, 1.38);
+            const pos = radarRawPoint(axis.angleDeg, 1.48);
             const acc = accuracies[axis.key];
             return (
               <g key={`txt-${axis.key}`}>
@@ -278,26 +282,26 @@ export default function ScoreGaugeRadar({
                   y={pos.y - 4}
                   textAnchor="middle"
                   className="fill-slate-600 font-bold"
-                  style={{ fontSize: "11px" }}
+                  style={{ fontSize: "10px" }}
                 >
                   {axis.labelTh}
                 </text>
                 <rect
-                  x={pos.x - 20}
-                  y={pos.y + 2}
-                  width="40"
-                  height="18"
-                  rx="9"
+                  x={pos.x - 18}
+                  y={pos.y + 1}
+                  width="36"
+                  height="16"
+                  rx="8"
                   fill={acc >= 60 ? "#FFF3EC" : "#FEF2F2"}
                   stroke={acc >= 60 ? "#FDBA8C" : "#FECACA"}
                   strokeWidth="1"
                 />
                 <text
                   x={pos.x}
-                  y={pos.y + 14}
+                  y={pos.y + 12.5}
                   textAnchor="middle"
                   className={acc >= 60 ? "fill-[#D85315] font-extrabold" : "fill-rose-600 font-extrabold"}
-                  style={{ fontSize: "10.5px" }}
+                  style={{ fontSize: "9.5px" }}
                 >
                   {acc}%
                 </text>
