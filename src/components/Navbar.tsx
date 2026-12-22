@@ -9,14 +9,12 @@ import {
   Layers,
   ShieldAlert,
   Timer,
-  Trophy,
   Flame,
   Heart,
   Zap,
   GraduationCap,
   LogIn,
   BookOpen,
-  Calendar,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 
@@ -24,11 +22,9 @@ const NAV_ITEMS = [
   { href: "/", label: "หน้าหลัก", shortLabel: "หน้าหลัก", icon: Home, mobile: true },
   { href: "/mock", label: "การสอบ (Mini-Mock)", shortLabel: "การสอบ", icon: Timer, mobile: true },
   { href: "/theory", label: "ทฤษฎีความรู้", shortLabel: "ทฤษฎี", icon: BookOpen, mobile: true },
-  { href: "/leaderboard", label: "Leaderboard", shortLabel: "อันดับ", icon: Trophy, mobile: true },
-  { href: "/onboarding", label: "แผนสอบ & วัดระดับ", shortLabel: "แผนสอบ", icon: Calendar, mobile: true },
-  { href: "/dashboard", label: "แดชบอร์ดสถิติ", shortLabel: "สถิติ", icon: BarChart3, mobile: false },
-  { href: "/flashcards", label: "แฟลชการ์ดศัพท์", shortLabel: "คำศัพท์", icon: Layers, mobile: false },
-  { href: "/mistakes", label: "คลังข้อผิด", shortLabel: "จุดอ่อน", icon: ShieldAlert, hasMistakeBadge: true, mobile: false },
+  { href: "/flashcards", label: "แฟลชการ์ดศัพท์", shortLabel: "คำศัพท์", icon: Layers, mobile: true },
+  { href: "/mistakes", label: "คลังข้อผิด", shortLabel: "จุดอ่อน", icon: ShieldAlert, hasMistakeBadge: true, mobile: true },
+  { href: "/dashboard", label: "แดชบอร์ดสถิติ", shortLabel: "สถิติ", icon: BarChart3, mobile: true },
 ];
 
 export default function Navbar() {
@@ -177,8 +173,8 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* ===== MOBILE BOTTOM NAVIGATION (5 แท็บหลักสไตล์รูปที่ 1) ===== */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-slate-200/90 px-1 py-1.5 flex items-center justify-around">
+      {/* ===== MOBILE & TABLET BOTTOM NAVIGATION (6 แท็บหลัก) ===== */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-slate-200/90 px-1 py-1.5 grid grid-cols-6 gap-0.5">
         {NAV_ITEMS.filter((item) => item.mobile).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
@@ -186,7 +182,7 @@ export default function Navbar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl text-[10px] font-bold transition-colors ${
                 active ? "text-[#F26522] bg-orange-50" : "text-slate-400"
               }`}
             >

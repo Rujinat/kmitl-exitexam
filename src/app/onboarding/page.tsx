@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Calendar,
@@ -53,7 +53,25 @@ function addDaysISO(days: number): string {
  */
 export default function OnboardingPage() {
   const router = useRouter();
-  const { state, updateStudyPlan, completePlacementTest, skipOnboarding } = useApp();
+  const { state, hydrated, updateStudyPlan, completePlacementTest, skipOnboarding } = useApp();
+
+  // หากตั้งวันสอบและทำมินิเทสครบแล้ว ไม่ให้กลับมาแก้ไขแผนการสอบซ้ำ
+  useEffect(() => {
+    if (
+      hydrated &&
+      state.profile.onboardingCompleted &&
+      state.profile.examDate &&
+      state.placementResult
+    ) {
+      router.replace("/");
+    }
+  }, [
+    hydrated,
+    state.profile.onboardingCompleted,
+    state.profile.examDate,
+    state.placementResult,
+    router,
+  ]);
 
   const [step, setStep] = useState<"plan" | "test" | "result">("plan");
   const [examDate, setExamDate] = useState<string>(

@@ -17,7 +17,7 @@ import {
   RotateCcw,
   Bookmark,
   History,
-  Trophy,
+  BarChart3,
   Star,
   Sparkles,
   Target,
@@ -186,15 +186,12 @@ export default function HomePage() {
         {/* ===== TOP COUNTDOWN BAR (D-59) ===== */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <Link
-              href="/onboarding"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border-2 border-orange-200/80 shadow-sm hover:border-[#F26522] transition-colors"
-            >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border-2 border-orange-200/80 shadow-sm">
               <Calendar className="w-4 h-4 text-[#F26522]" />
               <span className="text-xs font-black text-slate-800">
-                {daysLeft !== null ? `D-${daysLeft}` : "ตั้งวันสอบ"}
+                {daysLeft !== null ? `D-${daysLeft}` : "ยังไม่ได้ตั้งวันสอบ"}
               </span>
-            </Link>
+            </div>
 
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 border border-slate-200/80 text-xs font-bold text-slate-600">
               <Sparkles className="w-3.5 h-3.5 text-[#F26522]" />
@@ -202,13 +199,19 @@ export default function HomePage() {
             </span>
           </div>
 
-          <Link
-            href="/onboarding"
-            className="text-xs font-extrabold text-[#D85315] hover:underline inline-flex items-center gap-1"
-          >
-            <Target className="w-3.5 h-3.5" />
-            <span>ปรับวันสอบ / ทำมินิเทสใหม่</span>
-          </Link>
+          {(!state.profile.examDate || !state.placementResult) && (
+            <Link
+              href="/onboarding"
+              className="text-xs font-extrabold text-[#D85315] hover:underline inline-flex items-center gap-1"
+            >
+              <Target className="w-3.5 h-3.5" />
+              <span>
+                {!state.profile.examDate
+                  ? "ตั้งวันสอบ & วัดระดับ"
+                  : "ทำมินิเทสวัดระดับ"}
+              </span>
+            </Link>
+          )}
         </div>
 
         {/* ===== MAIN 2-COLUMN BENTO GRID (สไตล์รูปที่ 1) ===== */}
@@ -586,36 +589,36 @@ export default function HomePage() {
                 </Link>
 
                 <Link
-                  href="/leaderboard"
-                  className="card-duo p-4 space-y-2.5 hover:border-amber-300 hover:-translate-y-0.5 transition-all"
+                  href="/dashboard"
+                  className="card-duo p-4 space-y-2.5 hover:border-[#F26522] hover:-translate-y-0.5 transition-all"
                 >
-                  <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center">
-                    <Trophy className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-2xl bg-orange-50 text-[#F26522] flex items-center justify-center">
+                    <BarChart3 className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="text-sm font-black text-slate-800">
-                      Leaderboard
+                      สถิติ & จุดอ่อน
                     </div>
                     <div className="text-xs text-slate-400 mt-0.5">
-                      แข่งคะแนนรายสัปดาห์
+                      วิเคราะห์คะแนน 4 ทักษะ
                     </div>
                   </div>
                 </Link>
               </div>
             </div>
 
-            {/* ===== การ์ดชวน Guest ล็อกอิน Google เพื่อบันทึกแต้มขึ้น Leaderboard ===== */}
+            {/* ===== การ์ดชวน Guest ล็อกอิน Google เพื่อบันทึกความคืบหน้า ===== */}
             {state.profile.isGuest && (
               <div className="rounded-3xl p-5 bg-gradient-to-br from-[#F26522] to-[#FF8A4C] text-white space-y-3 shadow-md shadow-orange-200/70">
                 <div className="flex items-center justify-between">
                   <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold">
                     โหมด Guest · {state.profile.totalXp} XP
                   </span>
-                  <Trophy className="w-5 h-5 text-amber-200" />
+                  <Sparkles className="w-5 h-5 text-amber-200" />
                 </div>
                 <div>
                   <h3 className="text-base font-black">
-                    ล็อกอิน Google เก็บแต้มขึ้นบอร์ดถาวร!
+                    ล็อกอิน Google บันทึกความคืบหน้าถาวร!
                   </h3>
                   <p className="text-xs text-orange-50 mt-1">
                     XP, วันสอบ และคลังข้อผิดที่เล่นไว้จะถูกโอนเข้าบัญชีให้อัตโนมัติ ฟรี 100%
