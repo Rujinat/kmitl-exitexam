@@ -52,26 +52,27 @@ npm run dev
 
 ---
 
-## 5. อัปเดตเพิ่ม v3.2 (หน้า 3D Splash Intro — ทำบน branch `frontend`)
+## 5. อัปเดตเพิ่ม v3.2 (หน้า 3D Splash Intro — Merge เข้า `main` และ Sync 3 Branch แล้ว)
 
-PM เพิ่มหน้า **3D Splash Intro โลโก้ตราพระมหามงกุฎ สจล.** บน branch `frontend` เรียบร้อยแล้ว เพื่อให้เปิดเว็บและพรีเซนต์หน้าห้องได้อลังการยิ่งขึ้น
+PM เพิ่มหน้า **3D Splash Intro โลโก้ตราพระมหามงกุฎ สจล.** บน `frontend` และ Merge Sync ขึ้นทั้ง 3 Branch (`main`, `backend`, `frontend`) เรียบร้อยแล้ว เพื่อให้เปิดเว็บและพรีเซนต์หน้าห้องได้อลังการยิ่งขึ้น
 
 ### ไฟล์ที่เพิ่ม / แก้ไขในรอบ v3.2
 - **เพิ่มใหม่**:
-  - `public/kmitl-logo.jpg` — รูปตราพระมหามงกุฎ สจล.
-  - `src/components/SplashLogo3D.tsx` — เหรียญตรา 3D ด้วย Three.js (Procedural Embossed Bump Map + Orbital Rings + 3D Particles)
-  - `src/components/SplashScreen.tsx` — Overlay Intro แบบ Dark-to-Light 2.8 วินาที (แสดง 1 ครั้ง/แท็บผ่าน `sessionStorage`, มี Web Audio chime ตอนกดรีเพลย์, มี CSS fallback เมื่อไม่มี WebGL)
-  - เพิ่ม dependency `three` (และ `@types/three`) ใน `package.json` — เพื่อนอย่าลืมรัน `npm install` หลัง `git pull origin frontend` นะครับ
+  - `public/kmitl-logo.jpg` — รูปตราพระมหามงกุฎ สจล. (ตัด Mask วงกลมลบขอบตารางหมากรุกอัตโนมัติ)
+  - `src/components/SplashLogo3D.tsx` — เหรียญตรา 3D ด้วย Three.js ปรับจูนลื่น 60 FPS (`512×512` face / `256×256` bump / `110` particles / `pixelRatio ≤ 1.5`) + วงแหวนโคจร 2 ชั้น + ลูกแก้ว 6 ทักษะ + มี CSS Fallback เมื่อไม่มี WebGL
+  - `src/components/SplashScreen.tsx` — Overlay Intro แบบ **Zero-Flash** (ปิดม่านโทน Warm Obsidian `#120D0A` ตั้งแต่เฟรม 0 ไม่แวบเห็น `/onboarding` ก่อน) + รอ 3D พร้อม (`onReady`) ค่อยนับเวลา **~4.25 วินาที** + ชื่อ **`KMITL TOEIC & ExitExam`** + สว่างจางเข้า `#FFFBF7` + กด **F5 รีเฟรช** เพื่อดูซ้ำได้ทันที (และไม่โผล่ซ้ำตอนเปลี่ยนหน้าในเว็บ) + ปุ่ม `ข้าม (Skip)` / `Esc`
+  - `docs/USER_GUIDE_FROM_ZERO.md` — คู่มืออ่านง่ายเริ่มจาก 0 อธิบายว่าเว็บมีฟีเจอร์อะไรบ้างและเล่นยังไง
+  - เพิ่ม dependency `three` (และ `@types/three`) ใน `package.json` — **เพื่อนอย่าลืมรัน `npm install` หลัง `git pull origin frontend` นะครับ!**
 - **แก้ไข**:
   - `src/app/layout.tsx` — วาง `<SplashScreen />` ภายใน `<AppProvider>` เหนือ `<Navbar />`
-  - `src/components/Navbar.tsx` — เปลี่ยนไอคอนหมวกรับปริญญาที่หัว Desktop Sidebar และ Mobile Top Status Bar เป็นรูปตรา สจล. กรอบวงกลม + เพิ่มปุ่ม **"เล่น Intro 3D"** ใน Desktop Sidebar
+  - `src/components/Navbar.tsx` — เปลี่ยนไอคอนหมวกรับปริญญาที่หัว Desktop Sidebar และ Mobile Top Status Bar เป็นรูปตรา สจล. กรอบวงกลม (ไม่มีปุ่ม Replay แยก — กด F5 ดูซ้ำได้เลย)
   - `src/app/globals.css` — เพิ่ม keyframes สำหรับ Splash Screen และ Fallback
 
 ### ยืนยันสิ่งที่ไม่ได้แตะต้อง (Zero Conflict Guard)
 - **ไม่แตะต้องไฟล์ Backend / DB / Contract เลยสักไฟล์** (`src/types/`, `src/lib/`, `src/data/`, `src/app/api/`, `src/context/`, `supabase/` คงเดิม 100%)
 - **ไม่แตะต้อง Mobile / iPad Bottom Navigation Bar (6 แท็บ)** ใน `src/components/Navbar.tsx` (คงของเพื่อนไว้ 100%)
 
-### จุดที่เพื่อนปรับแต่งเองได้ง่ายๆ
-- **ความยาว Intro & ข้อความใต้โลโก้ (Subtitle)**: ปรับค่า duration / timing และข้อความได้โดยตรงใน `src/components/SplashScreen.tsx`
-- **สีวงแหวน, โทนโลหะ & ความเร็วหมุน 3D**: ปรับค่าสี (`#F26522`, ทอง/ส้ม), ความเร็วการหมุนของเหรียญ/วงแหวน และจำนวนอนุภาคได้ใน `src/components/SplashLogo3D.tsx`
-- **วิธีเทสและกดโชว์ตอนพรีเซนต์**: คลิกปุ่ม **"เล่น Intro 3D"** ใน Desktop Sidebar (ด้านบนปุ่มเข้าสู่ระบบ) เพื่อรีเพลย์ Intro 3D พร้อมเสียง Chime ได้ทันทีทุกเมื่อ หรือเปิดแท็บใหม่เพื่อดูการเล่นอัตโนมัติครั้งแรกของแท็บ
+### จุดที่เพื่อนปรับแต่งเองได้ง่ายๆ (หลัง `git checkout frontend && git pull origin frontend && npm install`)
+- **ความยาว Intro & ข้อความชื่อเว็บ**: ปรับได้โดยตรงใน `src/components/SplashScreen.tsx`
+- **สีวงแหวน, โทนโลหะ, ขนาดครอป & ความเร็วหมุน 3D**: ปรับทั้งหมดได้ในก้อน `SCENE_CONFIG` ด้านบนของ `src/components/SplashLogo3D.tsx`
+- **วิธีเทส**: กด **F5 รีเฟรชหน้าเว็บ** เพื่อชม Intro 3D ใหม่ได้ทันทีทุกครั้ง!

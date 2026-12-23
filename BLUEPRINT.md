@@ -119,15 +119,16 @@
   3. `src/app/page.tsx`: แก้ข้อความการ์ดข้อสอบ `16 ข้อ` → `20 ข้อ`
 - **แก้ทำไม**: ให้ป๊อปอัพขอสิทธิ์ไมโครโฟนเด้งชัดเจนบนเบราว์เซอร์และแจ้งสาเหตุ error ตรงจุด + ให้ผู้เรียนไต่ระดับคำศัพท์จากง่ายสุด (`A1`) ขึ้นไปอย่างเป็นธรรมชาติ
 
-### 8.7 แพตช์ v3.2 (Epic 3D Splash Screen — โลโก้ตราพระมหามงกุฎ สจล. 3D)
-- **สิ่งที่เพิ่ม / แก้ไข** (เฉพาะฝั่ง Frontend UI & Assets บน branch `frontend`):
+### 8.7 แพตช์ v3.2 (Epic 3D Splash Screen — โลโก้ตราพระมหามงกุฎ สจล. 3D — Merge ขึ้น `main` แล้ว)
+- **สิ่งที่เพิ่ม / แก้ไข** (เฉพาะฝั่ง Frontend UI & Assets):
   1. `public/kmitl-logo.jpg`: ภาพตราพระมหามงกุฎ สจล. สำหรับใช้ทำเท็กซ์เจอร์เหรียญ 3D และโลโก้บน Navbar
-  2. แพ็กเกจ `three` (และ `@types/three`): เอ็นจิน WebGL 3D น้ำหนักเบาสำหรับเรนเดอร์โลโก้แบบเรียลไทม์
-  3. `src/components/SplashLogo3D.tsx` (NEW): เหรียญตราพระมหามงกุฎ สจล. แบบ 3D สร้าง Procedural Embossed Bump Map + วงแหวน Orbital Rings หมุนรอบเหรียญ + อนุภาค 3D Particles + แสงสะท้อนเมทัลลิกโทนส้ม-ทอง KMITL
-  4. `src/components/SplashScreen.tsx` (NEW): หน้า Splash Intro แบบ Dark-to-Light Cinematic ความยาว 2.8 วินาที + ปุ่มข้าม + ระบบ `sessionStorage` เล่นครั้งเดียวต่อแท็บ + ฟังก์ชัน `triggerSplashReplay()` พร้อมเสียง Web Audio Chime สำหรับกดเล่นซ้ำ + CSS Fallback อัตโนมัติเมื่ออุปกรณ์ไม่รองรับ WebGL
+  2. แพ็กเกจ `three` (และ `@types/three`): เอ็นจิน WebGL 3D สำหรับเรนเดอร์โลโก้แบบเรียลไทม์ 60 FPS (`512×512` face / `256×256` bump / `pixelRatio ≤ 1.5` / `110` particles)
+  3. `src/components/SplashLogo3D.tsx` (NEW): เหรียญตราพระมหามงกุฎ สจล. แบบ 3D สร้าง Procedural Embossed Bump Map + วงแหวน Orbital Rings 2 ชั้น + ลูกแก้วพลังงาน 6 ดวง + อนุภาค 3D โทนส้ม KMITL–ทอง–ครีม พร้อม callback `onReady` และ CSS Fallback เมื่อเครื่องไม่รองรับ WebGL
+  4. `src/components/SplashScreen.tsx` (NEW): หน้า Splash Intro แบบ **Zero-Flash** (เปิดม่านโทน `#120D0A` ตั้งแต่เฟรม 0 ไม่แวบเห็น `/onboarding` ก่อน) + รอ `onReady` ค่อยเริ่มไทม์ไลน์ ~4.25 วินาที (`enter 1.45s → hold 2.05s → exit 0.75s` สว่างจางเข้า `#FFFBF7`), ชื่อ **`KMITL TOEIC & ExitExam`**, เล่นทุกครั้งที่เปิดเว็บใหม่หรือกด F5 แต่ไม่โผล่ซ้ำเวลาเปลี่ยนหน้าในเว็บ, พร้อมปุ่ม **`ข้าม (Skip)`** / กด `Esc`
   5. `src/app/layout.tsx`: ติดตั้ง `<SplashScreen />` ภายใน `<AppProvider>` เหนือ `<Navbar />`
-  6. `src/components/Navbar.tsx`: เปลี่ยนโลโก้บน Desktop Sidebar และ Mobile Top Status Bar เป็นตราพระมหามงกุฎ สจล. กรอบวงกลม + เพิ่มปุ่ม **"เล่น Intro 3D"** บน Desktop Sidebar (ไม่แตะต้อง Mobile Bottom Navigation Bar 6 แท็บเดิม)
+  6. `src/components/Navbar.tsx`: เปลี่ยนโลโก้บน Desktop Sidebar และ Mobile Top Status Bar เป็นตราพระมหามงกุฎ สจล. กรอบวงกลม (นำปุ่ม Replay ออกจาก Sidebar ตามคำขอ — ใช้กด F5 เพื่อดูซ้ำแทน; ไม่แตะต้อง Mobile Bottom Navigation Bar 6 แท็บเดิม)
   7. `src/app/globals.css`: เพิ่ม CSS keyframes สำหรับแอนิเมชัน Splash Screen และโหมด Fallback
-- **เหตุผลที่ทำ (Why)**: ยกระดับ First Impression ตอนเปิดตัวเว็บและตอนพรีเซนต์หน้าห้องด้วยแอนิเมชันตรา สจล. 3D ที่ลื่นไหล กดรีเพลย์โชว์พร้อมเสียงได้ทุกเมื่อโดยไม่รบกวนการใช้งานปกติ (`sessionStorage` แสดงครั้งเดียวต่อแท็บ) และรองรับเครื่องที่ไม่มี WebGL ผ่าน CSS Fallback
+  8. `docs/USER_GUIDE_FROM_ZERO.md` (NEW): คู่มือการใช้งานเว็บฉบับภาษาคนเริ่มจาก 0 อธิบายทุกหน้าและวิธีเล่นครบทุกโหมด
+- **เหตุผลที่ทำ (Why)**: ยกระดับ First Impression ตอนเปิดตัวเว็บและตอนพรีเซนต์หน้าห้องด้วยแอนิเมชันตรา สจล. 3D ที่ลื่น 60 FPS ไม่หน่วง ไม่แวบหน้าอื่น และคุมโทนส้ม-ทอง-ครีมกลมกลืนกับเว็บหลัก
 - **ยืนยันความปลอดภัยของ Contract**: **ไม่มีการแก้ไขไฟล์ Backend / DB / Protected Contract ใดๆ** (`src/types/`, `src/lib/`, `src/data/`, `src/app/api/`, `src/context/`, `supabase/` ถูกคงไว้เดิม 100%)
 

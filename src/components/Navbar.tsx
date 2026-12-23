@@ -12,13 +12,11 @@ import {
   Flame,
   Heart,
   Zap,
-  Sparkles,
   LogIn,
   BookOpen,
   Trophy,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { triggerSplashReplay } from "@/components/SplashScreen";
 
 const NAV_ITEMS = [
   { href: "/", label: "หน้าหลัก", shortLabel: "หน้าหลัก", icon: Home, mobile: true },
@@ -122,15 +120,6 @@ export default function Navbar() {
               <div className="text-[10px] text-slate-400 font-bold">XP</div>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={triggerSplashReplay}
-            className="w-full py-2 px-3 rounded-xl text-xs font-bold text-[#F26522] bg-orange-50 hover:bg-orange-100/90 border border-[#F26522]/25 flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>เล่น Intro 3D</span>
-          </button>
 
           <button
             type="button"

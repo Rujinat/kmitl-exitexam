@@ -424,3 +424,17 @@ alter table public.skill_stats add constraint skill_stats_skill_check
 - [ ] **Responsive มือถือ & iPad Bottom Bar**: ออกแบบเมนูมือถือ/iPad ให้ไม่เบียดและมี Leaderboard ครบ
 - [ ] **ระบบจูงใจให้ Login (Login Incentives)**: เช่น Welcome Bonus `+100 XP`, Streak Freeze, ป้าย/อันดับรวมคณะ KMITL, Soft Gate (Guest ลอง Unit 1 / Login ปลดล็อกครบ), หรือ Smart Contextual Nudges
 - [ ] **ตรวจสอบ PR จากเพื่อน (`frontend`)**: หลังเพื่อนนำ `docs/FRONTEND_HANDOFF_V3.md` ไปแต่งสวยต่อแล้ว
+
+---
+
+# ภาคผนวก 3: อัปเดต v3.2 (Epic 3D KMITL Splash Screen — Merge ขึ้น `main` แล้ว)
+
+- **สิ่งที่เพิ่ม/แก้ไข (Frontend 100% — ไม่แตะ Backend/DB)**:
+  - **`public/kmitl-logo.jpg`**: ตราพระมหามงกุฎ สจล. (ใช้ทั้งบนเหรียญ 3D และกรอบวงกลมบน Navbar)
+  - **`src/components/SplashLogo3D.tsx` + แพ็กเกจ `three`**: สร้างเหรียญตรา สจล. 3D แท้ด้วย WebGL (Three.js) มี **Procedural Bump Map** ให้นูนสะท้อนแสง + วงแหวนโคจร 2 ชั้น + ลูกแก้ว 6 ทักษะ + อนุภาค 110 ดวง ปรับจูนลื่น 60 FPS (`512/256`, `pixelRatio ≤ 1.5`) พร้อม CSS 3D Fallback อัตโนมัติ
+  - **`src/components/SplashScreen.tsx` + `src/app/globals.css` + `src/app/layout.tsx`**: ฉากเปิดตัว **Zero-Flash** ตั้งแต่เฟรม 0 (โทน Warm Obsidian `#120D0A` → ส้ม KMITL `#F26522` → สว่างจางเข้า `#FFFBF7`), รอสัญญาณ `onReady` จาก 3D ค่อยนับเวลา ~4.25 วินาที, ชื่อ **`KMITL TOEIC & ExitExam`**, เล่นเมื่อเปิดเว็บหรือกด F5 (ไม่เด้งซ้ำตอนกดเปลี่ยนหน้าภายในเว็บ), กดปุ่ม `ข้าม (Skip)` หรือ `Esc` ได้ทันที
+  - **`src/components/Navbar.tsx`**: เปลี่ยนโลโก้หัวเมนูเป็นตรา สจล. วงกลม (คง Mobile Bottom Bar 6 แท็บเดิมของเพื่อนไว้ 100%)
+  - **`docs/USER_GUIDE_FROM_ZERO.md`**: เพิ่มคู่มือภาษาคนเริ่มจาก 0 อธิบายทุกฟีเจอร์และวิธีเล่นทุกหน้าในเว็บ
+- **จุดแก้สดหน้างานเพิ่ม (v3.2)**:
+  - เปลี่ยนสีขอบเหรียญ / ความเร็วหมุน / จำนวนอนุภาค 3D: เปิด `src/components/SplashLogo3D.tsx` → แก้ก้อน `SCENE_CONFIG` ด้านบนสุดของไฟล์
+  - เปลี่ยนข้อความหรือระยะเวลาหน้า Splash: เปิด `src/components/SplashScreen.tsx` → แก้ `holdAtMs` / `exitAtMs` หรือข้อความใน `<h1>`
