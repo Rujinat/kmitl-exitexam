@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Prompt, Nunito } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
+import SplashScreen from "@/components/SplashScreen";
 import Navbar from "@/components/Navbar";
 import AuthModal from "@/components/AuthModal";
 
@@ -32,6 +33,7 @@ export default function RootLayout({
     <html lang="th" className={`${prompt.variable} ${nunito.variable}`}>
       <body className="font-[family-name:var(--font-prompt),var(--font-nunito),sans-serif] min-h-screen bg-[#FFFBF7] text-slate-800">
         <AppProvider>
+          <SplashScreen />
           <Navbar />
           <AuthModal />
           <main className="lg:pl-64 pb-24 lg:pb-10 min-h-screen">

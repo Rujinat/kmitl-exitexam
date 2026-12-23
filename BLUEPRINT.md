@@ -119,3 +119,15 @@
   3. `src/app/page.tsx`: แก้ข้อความการ์ดข้อสอบ `16 ข้อ` → `20 ข้อ`
 - **แก้ทำไม**: ให้ป๊อปอัพขอสิทธิ์ไมโครโฟนเด้งชัดเจนบนเบราว์เซอร์และแจ้งสาเหตุ error ตรงจุด + ให้ผู้เรียนไต่ระดับคำศัพท์จากง่ายสุด (`A1`) ขึ้นไปอย่างเป็นธรรมชาติ
 
+### 8.7 แพตช์ v3.2 (Epic 3D Splash Screen — โลโก้ตราพระมหามงกุฎ สจล. 3D)
+- **สิ่งที่เพิ่ม / แก้ไข** (เฉพาะฝั่ง Frontend UI & Assets บน branch `frontend`):
+  1. `public/kmitl-logo.jpg`: ภาพตราพระมหามงกุฎ สจล. สำหรับใช้ทำเท็กซ์เจอร์เหรียญ 3D และโลโก้บน Navbar
+  2. แพ็กเกจ `three` (และ `@types/three`): เอ็นจิน WebGL 3D น้ำหนักเบาสำหรับเรนเดอร์โลโก้แบบเรียลไทม์
+  3. `src/components/SplashLogo3D.tsx` (NEW): เหรียญตราพระมหามงกุฎ สจล. แบบ 3D สร้าง Procedural Embossed Bump Map + วงแหวน Orbital Rings หมุนรอบเหรียญ + อนุภาค 3D Particles + แสงสะท้อนเมทัลลิกโทนส้ม-ทอง KMITL
+  4. `src/components/SplashScreen.tsx` (NEW): หน้า Splash Intro แบบ Dark-to-Light Cinematic ความยาว 2.8 วินาที + ปุ่มข้าม + ระบบ `sessionStorage` เล่นครั้งเดียวต่อแท็บ + ฟังก์ชัน `triggerSplashReplay()` พร้อมเสียง Web Audio Chime สำหรับกดเล่นซ้ำ + CSS Fallback อัตโนมัติเมื่ออุปกรณ์ไม่รองรับ WebGL
+  5. `src/app/layout.tsx`: ติดตั้ง `<SplashScreen />` ภายใน `<AppProvider>` เหนือ `<Navbar />`
+  6. `src/components/Navbar.tsx`: เปลี่ยนโลโก้บน Desktop Sidebar และ Mobile Top Status Bar เป็นตราพระมหามงกุฎ สจล. กรอบวงกลม + เพิ่มปุ่ม **"เล่น Intro 3D"** บน Desktop Sidebar (ไม่แตะต้อง Mobile Bottom Navigation Bar 6 แท็บเดิม)
+  7. `src/app/globals.css`: เพิ่ม CSS keyframes สำหรับแอนิเมชัน Splash Screen และโหมด Fallback
+- **เหตุผลที่ทำ (Why)**: ยกระดับ First Impression ตอนเปิดตัวเว็บและตอนพรีเซนต์หน้าห้องด้วยแอนิเมชันตรา สจล. 3D ที่ลื่นไหล กดรีเพลย์โชว์พร้อมเสียงได้ทุกเมื่อโดยไม่รบกวนการใช้งานปกติ (`sessionStorage` แสดงครั้งเดียวต่อแท็บ) และรองรับเครื่องที่ไม่มี WebGL ผ่าน CSS Fallback
+- **ยืนยันความปลอดภัยของ Contract**: **ไม่มีการแก้ไขไฟล์ Backend / DB / Protected Contract ใดๆ** (`src/types/`, `src/lib/`, `src/data/`, `src/app/api/`, `src/context/`, `supabase/` ถูกคงไว้เดิม 100%)
+

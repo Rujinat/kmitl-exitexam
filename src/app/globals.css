@@ -40,3 +40,80 @@
 .rotate-y-180 {
   transform: rotateY(180deg);
 }
+
+/* Cinematic 3D Splash Screen animations */
+@keyframes splash-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes splash-bar-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splash-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes splash-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.58;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.06);
+  }
+}
+
+.animate-splash-fade-up {
+  opacity: 0;
+  animation: splash-fade-up 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-splash-bar-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: splash-bar-fill 2.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-splash-shimmer {
+  background-size: 220% auto;
+  animation: splash-shimmer 2.4s linear infinite;
+}
+
+.animate-splash-aura-pulse {
+  animation: splash-aura-pulse 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-splash-fade-up {
+    animation-duration: 0.35s;
+  }
+  .animate-splash-bar-fill {
+    animation-duration: 0.85s;
+  }
+  .animate-splash-shimmer,
+  .animate-splash-aura-pulse {
+    animation: none;
+  }
+}

@@ -49,3 +49,29 @@ npm run dev
 - **`SpeakingRecorder.tsx`**: เพิ่ม `getUserMedia({ audio: true })` ก่อนเปิดไมค์ เพื่อให้เบราว์เซอร์เด้งป๊อปอัพขออนุญาตชัดเจน + แยก error ภาษาไทยตรงจุด (กรณีไมค์ถูกบล็อก / ไม่มีไมค์ / Brave บล็อกบริการรับเสียง / ไม่ได้ยินเสียง)
 - **`flashcards.ts` + `/flashcards`**: เพิ่มระดับ **`A1 (เริ่มต้น)`** 20 คำพื้นฐานไว้ชุดแรก (รวม **84 คำ**: `A1 → A2 → A2+ → B1 → B1+`)
 - **`page.tsx`**: แก้ข้อความการ์ดข้อสอบ `Mini-Mock จับเวลา 16 ข้อ` → `20 ข้อ`
+
+---
+
+## 5. อัปเดตเพิ่ม v3.2 (หน้า 3D Splash Intro — ทำบน branch `frontend`)
+
+PM เพิ่มหน้า **3D Splash Intro โลโก้ตราพระมหามงกุฎ สจล.** บน branch `frontend` เรียบร้อยแล้ว เพื่อให้เปิดเว็บและพรีเซนต์หน้าห้องได้อลังการยิ่งขึ้น
+
+### ไฟล์ที่เพิ่ม / แก้ไขในรอบ v3.2
+- **เพิ่มใหม่**:
+  - `public/kmitl-logo.jpg` — รูปตราพระมหามงกุฎ สจล.
+  - `src/components/SplashLogo3D.tsx` — เหรียญตรา 3D ด้วย Three.js (Procedural Embossed Bump Map + Orbital Rings + 3D Particles)
+  - `src/components/SplashScreen.tsx` — Overlay Intro แบบ Dark-to-Light 2.8 วินาที (แสดง 1 ครั้ง/แท็บผ่าน `sessionStorage`, มี Web Audio chime ตอนกดรีเพลย์, มี CSS fallback เมื่อไม่มี WebGL)
+  - เพิ่ม dependency `three` (และ `@types/three`) ใน `package.json` — เพื่อนอย่าลืมรัน `npm install` หลัง `git pull origin frontend` นะครับ
+- **แก้ไข**:
+  - `src/app/layout.tsx` — วาง `<SplashScreen />` ภายใน `<AppProvider>` เหนือ `<Navbar />`
+  - `src/components/Navbar.tsx` — เปลี่ยนไอคอนหมวกรับปริญญาที่หัว Desktop Sidebar และ Mobile Top Status Bar เป็นรูปตรา สจล. กรอบวงกลม + เพิ่มปุ่ม **"เล่น Intro 3D"** ใน Desktop Sidebar
+  - `src/app/globals.css` — เพิ่ม keyframes สำหรับ Splash Screen และ Fallback
+
+### ยืนยันสิ่งที่ไม่ได้แตะต้อง (Zero Conflict Guard)
+- **ไม่แตะต้องไฟล์ Backend / DB / Contract เลยสักไฟล์** (`src/types/`, `src/lib/`, `src/data/`, `src/app/api/`, `src/context/`, `supabase/` คงเดิม 100%)
+- **ไม่แตะต้อง Mobile / iPad Bottom Navigation Bar (6 แท็บ)** ใน `src/components/Navbar.tsx` (คงของเพื่อนไว้ 100%)
+
+### จุดที่เพื่อนปรับแต่งเองได้ง่ายๆ
+- **ความยาว Intro & ข้อความใต้โลโก้ (Subtitle)**: ปรับค่า duration / timing และข้อความได้โดยตรงใน `src/components/SplashScreen.tsx`
+- **สีวงแหวน, โทนโลหะ & ความเร็วหมุน 3D**: ปรับค่าสี (`#F26522`, ทอง/ส้ม), ความเร็วการหมุนของเหรียญ/วงแหวน และจำนวนอนุภาคได้ใน `src/components/SplashLogo3D.tsx`
+- **วิธีเทสและกดโชว์ตอนพรีเซนต์**: คลิกปุ่ม **"เล่น Intro 3D"** ใน Desktop Sidebar (ด้านบนปุ่มเข้าสู่ระบบ) เพื่อรีเพลย์ Intro 3D พร้อมเสียง Chime ได้ทันทีทุกเมื่อ หรือเปิดแท็บใหม่เพื่อดูการเล่นอัตโนมัติครั้งแรกของแท็บ

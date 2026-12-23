@@ -12,12 +12,13 @@ import {
   Flame,
   Heart,
   Zap,
-  GraduationCap,
+  Sparkles,
   LogIn,
   BookOpen,
   Trophy,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { triggerSplashReplay } from "@/components/SplashScreen";
 
 const NAV_ITEMS = [
   { href: "/", label: "หน้าหลัก", shortLabel: "หน้าหลัก", icon: Home, mobile: true },
@@ -49,8 +50,12 @@ export default function Navbar() {
         {/* โลโก้ KMITL TOEIC */}
         <div className="p-5 border-b border-slate-100">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F26522] to-[#FF8A4C] text-white flex items-center justify-center shadow-md shadow-orange-200 group-hover:scale-105 transition-transform">
-              <GraduationCap className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-full overflow-hidden bg-white ring-2 ring-[#F26522]/40 shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+              <img
+                src="/kmitl-logo.jpg"
+                alt="KMITL Seal"
+                className="w-full h-full object-cover scale-[1.09]"
+              />
             </div>
             <div>
               <div className="font-extrabold text-lg tracking-tight text-slate-800 leading-none">
@@ -120,6 +125,15 @@ export default function Navbar() {
 
           <button
             type="button"
+            onClick={triggerSplashReplay}
+            className="w-full py-2 px-3 rounded-xl text-xs font-bold text-[#F26522] bg-orange-50 hover:bg-orange-100/90 border border-[#F26522]/25 flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>เล่น Intro 3D</span>
+          </button>
+
+          <button
+            type="button"
             onClick={openAuthModal}
             className={`w-full py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
               profile.isGuest ? "btn-3d-orange" : "btn-3d-white"
@@ -145,8 +159,12 @@ export default function Navbar() {
       {/* ===== MOBILE TOP STATUS BAR ===== */}
       <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200/80 px-4 py-2.5 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-[#F26522] text-white flex items-center justify-center">
-            <GraduationCap className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-full overflow-hidden bg-white ring-2 ring-[#F26522]/40 shadow-sm shrink-0">
+            <img
+              src="/kmitl-logo.jpg"
+              alt="KMITL Seal"
+              className="w-full h-full object-cover scale-[1.09]"
+            />
           </div>
           <span className="font-extrabold text-sm text-slate-800">
             KMITL <span className="text-[#F26522]">TOEIC</span>
