@@ -312,7 +312,7 @@ export default function SplashScreen() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="KMITL TOEIC Quest Intro"
+      aria-label="KMITL TOEIC & ExitExam Intro"
       className={[
         "fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none",
         "bg-[#120D0A] transition-opacity ease-out",
@@ -440,17 +440,9 @@ export default function SplashScreen() {
           >
             <span>KMITL </span>
             <span className="bg-gradient-to-r from-[#F26522] via-[#FFB703] to-[#FFFBF7] bg-clip-text text-transparent animate-splash-shimmer">
-              TOEIC QUEST
+              TOEIC &amp; ExitExam
             </span>
           </h1>
-
-          {/* Subtitle */}
-          <p
-            className="animate-splash-fade-up mt-2.5 text-[11px] sm:text-xs font-medium tracking-[0.24em] text-[#FFFBF7]/75 uppercase"
-            style={{ animationDelay: reducedMotion ? "140ms" : "460ms" }}
-          >
-            A1 → B1+ · 6-SKILL EXIT EXAM PLATFORM
-          </p>
 
           {/* Sleek Glowing Horizontal Progress Bar (begins smoothly over 3.5s once 3D seal is ready) */}
           <div
