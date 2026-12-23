@@ -17,55 +17,56 @@ const SCENE_CONFIG = {
 
   /** โทนสีหลักของเหรียญและวงแหวน (Hex Colors — ปรับเปลี่ยนสีโชว์สดได้เลย) */
   colors: {
-    ivoryFace: "#FFFDF9",          // สีพื้นหน้าเหรียญ (งาช้างสะอาดตา)
+    ivoryFace: "#FFFBF7",          // สีพื้นหน้าเหรียญ (Warm Cream เข้ากับพื้นหลังแอป)
     innerAccentStroke: "#F26522",  // สีขอบส้มทองด้านในหน้าเหรียญ
     innerGoldTrim: "#FFD166",      // เส้นขอบทองบางๆ รอบหน้าเหรียญ
-    sideMetal: 0xf59e0b,           // สีขอบข้างเหรียญ (ทองส้มขัดเงา)
+    sideMetal: 0xe87b1e,           // สีขอบข้างเหรียญ (บรอนซ์ทอง สจล. ขัดเงา)
     outerRim: 0xf26522,            // สีขอบวงแหวนนอกสุด (KMITL Orange)
     outerRimEmissive: 0x551800,    // สีเรืองแสงอ่อนๆ ของขอบนอก
     filigreeGold: 0xffd166,        // สีวงแหวนทองคำชั้นใน (หน้า-หลัง)
-    ring1Color: 0xff7b38,          // สีวงโคจรที่ 1 (ส้ม สจล. เรืองแสง)
+    ring1Color: 0xf26522,          // สีวงโคจรที่ 1 (ส้ม สจล. เรืองแสง)
     ring1Emissive: 0xf26522,
-    ring2Color: 0xffe082,          // สีวงโคจรที่ 2 (ทองแชมเปญ)
+    ring2Color: 0xffd166,          // สีวงโคจรที่ 2 (ทองอำพันอุ่น)
     ring2Emissive: 0xffb703,
-    orbGold: 0xffe082,             // สีลูกแก้วพลังงาน 6 ทักษะ TOEIC
-    orbOrange: 0xff7b38,
-    rimLight: 0xff6b21,            // สีแสง Rim Light ด้านหลัง
+    orbGold: 0xffd166,             // สีลูกแก้วพลังงาน 6 ทักษะ TOEIC
+    orbOrange: 0xf26522,
+    rimLight: 0xf26522,            // สีแสง Rim Light ด้านหลัง
   },
 
   /** การครอปรูปโลโก้ลงหน้าเหรียญวงกลม เพื่อตัดขอบตารางหมากรุกและเส้นดำซ้ายสุดออก */
   logoCrop: {
-    canvasSize: 1024,
-    bumpSize: 512,
-    clipRadius: 504,
+    canvasSize: 512,
+    bumpSize: 256,
+    clipRadius: 252,
     zoomScale: 1.075, // ซูมเข้า ~1.075 เพื่อให้เหลือเฉพาะวงกลมตรา สจล. ที่คมกริบ
     sourceOffsetX: 3, // ขยับจุดเริ่มต้นภาพต้นฉบับไปขวา 3px เพื่อหลบขอบเส้นดำ 1px ด้านซ้าย
   },
 
   /** จังหวะและความเร็วแอนิเมชันแต่ละเฟส (enter / hold / exit) */
   animation: {
-    enterDurationSec: 1.05,            // ระยะเวลาเปิดตัว (วินาที)
+    enterDurationSec: 1.45,            // ระยะเวลาเปิดตัว (วินาที — หมุนสง่างามนุ่มนวล)
     enterStartScale: 0.28,             // ขนาดเริ่มต้นตอนพุ่งเข้ามา
     enterStartSpinRad: -Math.PI * 1.65, // มุมหมุนเปิดตัว (ลงจอดตรงหน้า 0 rad พอดี)
     holdFloatAmplitude: 0.06,          // ระยะลอยขึ้น-ลงนุ่มๆ
-    holdFloatSpeed: 1.75,              // ความเร็วการลอย
+    holdFloatSpeed: 1.35,              // ความเร็วการลอย
     holdSwayAmplitude: 0.12,           // มุมเอียงหายใจซ้าย-ขวา
-    holdSwaySpeed: 1.2,                // ความเร็วการเอียง
-    ring1SpinSpeed: 0.85,              // ความเร็วหมุนวงแหวนโคจรที่ 1
-    ring2SpinSpeed: -0.62,             // ความเร็วหมุนวงแหวนโคจรที่ 2 (หมุนสวนทาง)
-    exitDurationSec: 0.65,             // ระยะเวลาตอนจบ (ขยายตัวพุ่งออก)
+    holdSwaySpeed: 0.95,               // ความเร็วการเอียง
+    ring1SpinSpeed: 0.65,              // ความเร็วหมุนวงแหวนโคจรที่ 1
+    ring2SpinSpeed: -0.48,             // ความเร็วหมุนวงแหวนโคจรที่ 2 (หมุนสวนทาง)
+    exitDurationSec: 0.75,             // ระยะเวลาตอนจบ (ขยายตัวพุ่งออกนุ่มนวล)
     exitTargetScale: 1.35,             // ขนาดสูงสุดตอน exit
   },
 
   /** ละอองประกายไฟสีทอง-ส้มลอยขึ้น (3D Ember Particle Field) */
   particles: {
-    count: 220,
+    count: 110,
     riseSpeed: 0.34,
   },
 } as const;
 
 export interface SplashLogo3DProps {
   phase: "enter" | "hold" | "exit";
+  onReady?: () => void;
 }
 
 /** ฟังก์ชัน Cubic Ease-Out สำหรับแอนิเมชันนุ่มนวลระดับ AAA */
@@ -83,7 +84,7 @@ function easeInOutCubic(t: number): number {
 }
 
 /**
- * วาดหน้าเหรียญตรา สจล. ลงบน Offscreen Canvas (1024×1024)
+ * วาดหน้าเหรียญตรา สจล. ลงบน Offscreen Canvas (512×512)
  * พร้อมตัดขอบวงกลมสะอาดตา ไม่มีพื้นหลังตารางหมากรุกติดมา
  */
 function paintMedallionFaceCanvas(
@@ -95,7 +96,8 @@ function paintMedallionFaceCanvas(
 
   const size = canvas.width;
   const half = size / 2;
-  const clipR = (SCENE_CONFIG.logoCrop.clipRadius / 1024) * size;
+  const clipR =
+    (SCENE_CONFIG.logoCrop.clipRadius / SCENE_CONFIG.logoCrop.canvasSize) * size;
 
   ctx.clearRect(0, 0, size, size);
 
@@ -130,7 +132,7 @@ function paintMedallionFaceCanvas(
   } else {
     // ระหว่างรอโหลดรูป วาดวงแหวนสีส้มทองรอไว้ก่อนเพื่อไม่ให้เหรียญกระพริบดำ
     const grad = ctx.createRadialGradient(half, half, size * 0.08, half, half, clipR);
-    grad.addColorStop(0, "#FFFDF9");
+    grad.addColorStop(0, SCENE_CONFIG.colors.ivoryFace);
     grad.addColorStop(0.85, "#FFF3E0");
     grad.addColorStop(1, "#FBD3A8");
     ctx.fillStyle = grad;
@@ -157,7 +159,7 @@ function paintMedallionFaceCanvas(
 }
 
 /**
- * สร้าง Procedural Bump Map (512×512) จากหน้าเหรียญตรา สจล.
+ * สร้าง Procedural Bump Map (256×256) จากหน้าเหรียญตรา สจล.
  * แปลงเส้นหมึกสีส้ม (พระมหามงกุฎและตัวอักษร) -> สีขาวนูน (255)
  * และพื้นหลังสีขาว -> สีเทากลาง (90) เพื่อให้แสงสะท้อนแบบนูน 3 มิติเวลาเหรียญหมุน!
  */
@@ -229,7 +231,21 @@ function createEmberGlowTexture(): THREE.CanvasTexture {
  * Fallback UI ด้วย CSS 3D กรณีอุปกรณ์หรือเบราว์เซอร์ไม่รองรับ WebGL
  * ทำให้หน้า Splash สวยงามและไม่พังในทุกเครื่อง 100%
  */
-function SplashLogoCSSFallback({ phase }: SplashLogo3DProps) {
+function SplashLogoCSSFallback({ phase, onReady }: SplashLogo3DProps) {
+  const readyCalledRef = useRef(false);
+  const onReadyRef = useRef(onReady);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
+
+  useEffect(() => {
+    if (!readyCalledRef.current) {
+      readyCalledRef.current = true;
+      onReadyRef.current?.();
+    }
+  }, []);
+
   const phaseTransform =
     phase === "enter"
       ? "scale-95 opacity-95"
@@ -244,17 +260,17 @@ function SplashLogoCSSFallback({ phase }: SplashLogo3DProps) {
     >
       {/* วงแหวนโคจร CSS เรืองแสง */}
       <div
-        className="absolute w-[78%] h-[78%] rounded-full border-2 border-[#FF7B38]/80 shadow-[0_0_24px_rgba(242,101,34,0.65)] animate-spin"
+        className="absolute w-[78%] h-[78%] rounded-full border-2 border-[#F26522]/80 shadow-[0_0_24px_rgba(242,101,34,0.65)] animate-spin"
         style={{ animationDuration: "9s" }}
       />
       <div
-        className="absolute w-[90%] h-[90%] rounded-full border border-[#FFE082]/75 shadow-[0_0_18px_rgba(255,183,3,0.45)] animate-spin"
+        className="absolute w-[90%] h-[90%] rounded-full border border-[#FFD166]/75 shadow-[0_0_18px_rgba(255,183,3,0.45)] animate-spin"
         style={{ animationDuration: "13s", animationDirection: "reverse" }}
       />
 
       {/* ตัวเหรียญกลมขอบทอง-ส้มพร้อมตรา สจล. */}
       <div className="relative w-[56%] aspect-square rounded-full p-[6px] bg-gradient-to-br from-[#FFD166] via-[#F26522] to-[#B45309] shadow-[0_0_40px_rgba(242,101,34,0.55)]">
-        <div className="w-full h-full rounded-full overflow-hidden bg-[#FFFDF9] ring-2 ring-[#FFD166]/90">
+        <div className="w-full h-full rounded-full overflow-hidden bg-[#FFFBF7] ring-2 ring-[#FFD166]/90">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={SCENE_CONFIG.logoUrl}
@@ -267,9 +283,11 @@ function SplashLogoCSSFallback({ phase }: SplashLogo3DProps) {
   );
 }
 
-export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
+export default function SplashLogo3D({ phase, onReady }: SplashLogo3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<"enter" | "hold" | "exit">(phase);
+  const onReadyRef = useRef(onReady);
+  const readyCalledRef = useRef(false);
   const [webglFailed, setWebglFailed] = useState(false);
 
   // อัปเดต phaseRef ทุกครั้งที่ prop `phase` เปลี่ยน โดยไม่สร้าง Scene ใหม่
@@ -278,13 +296,28 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
   }, [phase]);
 
   useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     let isDisposed = false;
     let animationFrameId = 0;
+    let readyFallbackTimer: number | null = null;
     let renderer: THREE.WebGLRenderer | null = null;
     let resizeObserver: ResizeObserver | null = null;
+
+    const notifyReadyOnce = () => {
+      if (isDisposed || readyCalledRef.current) return;
+      readyCalledRef.current = true;
+      if (readyFallbackTimer !== null) {
+        window.clearTimeout(readyFallbackTimer);
+        readyFallbackTimer = null;
+      }
+      onReadyRef.current?.();
+    };
 
     // เก็บรายการ resource เพื่อ dispose ให้สะอาดหมดจดตอน unmount (ป้องกัน Memory Leak)
     const geometries: THREE.BufferGeometry[] = [];
@@ -314,7 +347,7 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       if (!renderer.getContext()) {
         throw new Error("WebGL context unavailable");
       }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(initialWidth, initialHeight, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -366,6 +399,9 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       textures.push(frontColorTex, frontBumpTex, backColorTex, backBumpTex);
 
       // โหลดรูปตรา สจล. จริงจาก public/kmitl-logo.jpg แล้วอัปเดตทั้ง Color + Bump Map
+      let textureReady = false;
+      let enterElapsed = 0;
+
       const logoImg = new Image();
       logoImg.decoding = "async";
       logoImg.onload = () => {
@@ -376,8 +412,29 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
         frontBumpTex.needsUpdate = true;
         backColorTex.needsUpdate = true;
         backBumpTex.needsUpdate = true;
+        if (!textureReady) {
+          textureReady = true;
+          enterElapsed = 0;
+        }
+      };
+      logoImg.onerror = () => {
+        if (isDisposed) return;
+        if (!textureReady) {
+          textureReady = true;
+          enterElapsed = 0;
+        }
       };
       logoImg.src = SCENE_CONFIG.logoUrl;
+
+      // Fallback 600ms กันค้างหากรูปโหลดช้าเกินไป
+      readyFallbackTimer = window.setTimeout(() => {
+        if (isDisposed) return;
+        if (!textureReady) {
+          textureReady = true;
+          enterElapsed = 0;
+        }
+        notifyReadyOnce();
+      }, 600);
 
       // ----------------------------------------------------------------------
       // 3. สร้างกลุ่มเหรียญตรา สจล. 3 มิติ (medallionGroup)
@@ -389,7 +446,7 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       rootGroup.add(medallionGroup);
 
       // 3.1 ตัวเหรียญทรงกระบอกโลหะหนา (CylinderGeometry)
-      const cylinderGeo = new THREE.CylinderGeometry(1.42, 1.42, 0.22, 64);
+      const cylinderGeo = new THREE.CylinderGeometry(1.42, 1.42, 0.22, 48);
       geometries.push(cylinderGeo);
 
       const sideMetalMat = new THREE.MeshStandardMaterial({
@@ -425,7 +482,7 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       medallionGroup.add(medallionCylinder);
 
       // 3.2 ขอบโลหะนูนด้านนอกสีส้ม-ทอง สจล. (Beveled Outer Metallic Rim)
-      const outerRimGeo = new THREE.TorusGeometry(1.45, 0.11, 24, 96);
+      const outerRimGeo = new THREE.TorusGeometry(1.45, 0.11, 16, 64);
       geometries.push(outerRimGeo);
 
       const outerRimMat = new THREE.MeshStandardMaterial({
@@ -441,7 +498,7 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       medallionGroup.add(outerRimMesh);
 
       // 3.3 วงแหวนทองคำลายขอบด้านในทั้งหน้าและหลัง (Inner Golden Filigree Halo Rims)
-      const innerHaloGeo = new THREE.TorusGeometry(1.36, 0.032, 16, 80);
+      const innerHaloGeo = new THREE.TorusGeometry(1.36, 0.032, 12, 56);
       geometries.push(innerHaloGeo);
 
       const innerHaloMat = new THREE.MeshStandardMaterial({
@@ -472,7 +529,7 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       ring1Pivot.rotation.set(0.48, 0.28, 0.15);
       orbitalsGroup.add(ring1Pivot);
 
-      const ring1Geo = new THREE.TorusGeometry(2.02, 0.026, 16, 100);
+      const ring1Geo = new THREE.TorusGeometry(2.02, 0.026, 12, 64);
       geometries.push(ring1Geo);
 
       const ring1Mat = new THREE.MeshStandardMaterial({
@@ -494,7 +551,7 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       ring2Pivot.rotation.set(-0.56, -0.34, -0.22);
       orbitalsGroup.add(ring2Pivot);
 
-      const ring2Geo = new THREE.TorusGeometry(2.38, 0.018, 16, 100);
+      const ring2Geo = new THREE.TorusGeometry(2.38, 0.018, 12, 64);
       geometries.push(ring2Geo);
 
       const ring2Mat = new THREE.MeshStandardMaterial({
@@ -512,7 +569,7 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       ring2Pivot.add(ring2Mesh);
 
       // ลูกแก้วพลังงานสีทอง-ส้ม 6 ดวง (แทน 6 ทักษะ TOEIC: 3 ดวงบน ring1 + 3 ดวงบน ring2)
-      const orbGeo = new THREE.SphereGeometry(0.065, 16, 16);
+      const orbGeo = new THREE.SphereGeometry(0.065, 12, 12);
       geometries.push(orbGeo);
 
       const orbGoldMat = new THREE.MeshStandardMaterial({
@@ -557,9 +614,9 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
 
       const colorPalette = [
         new THREE.Color(0xffd166), // ทองสว่าง
-        new THREE.Color(0xff9f1c), // อำพันอุ่น
+        new THREE.Color(0xffb703), // อำพันอุ่น
         new THREE.Color(0xf26522), // ส้ม สจล.
-        new THREE.Color(0xfff3c4), // ประกายขาวทอง
+        new THREE.Color(0xfffbf7), // ประกายครีมอุ่น
       ];
 
       for (let i = 0; i < particleCount; i++) {
@@ -666,7 +723,6 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
       // ----------------------------------------------------------------------
       let prevTimeMs = performance.now();
       let totalTime = 0;
-      let enterElapsed = 0;
       let holdElapsed = 0;
       let exitElapsed = 0;
 
@@ -698,7 +754,9 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
           ring1Mat.opacity = 0.96;
           ring2Mat.opacity = 0.85;
 
-          enterElapsed += dt;
+          if (textureReady) {
+            enterElapsed += dt;
+          }
           const progress = Math.min(
             1,
             enterElapsed / SCENE_CONFIG.animation.enterDurationSec
@@ -824,11 +882,19 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
         emberPoints.rotation.y = totalTime * 0.08;
 
         renderer.render(scene, camera);
+
+        if (textureReady && !readyCalledRef.current) {
+          notifyReadyOnce();
+        }
       };
 
       animationFrameId = window.requestAnimationFrame(animate);
     } catch {
       // หาก WebGL ใช้งานไม่ได้ ให้สลับไปแสดง CSS 3D Fallback อัตโนมัติ
+      if (readyFallbackTimer !== null) {
+        window.clearTimeout(readyFallbackTimer);
+        readyFallbackTimer = null;
+      }
       setWebglFailed(true);
     }
 
@@ -837,6 +903,10 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
     // ------------------------------------------------------------------------
     return () => {
       isDisposed = true;
+      if (readyFallbackTimer !== null) {
+        window.clearTimeout(readyFallbackTimer);
+        readyFallbackTimer = null;
+      }
       if (animationFrameId) {
         window.cancelAnimationFrame(animationFrameId);
       }
@@ -862,7 +932,17 @@ export default function SplashLogo3D({ phase }: SplashLogo3DProps) {
   }, []);
 
   if (webglFailed) {
-    return <SplashLogoCSSFallback phase={phase} />;
+    return (
+      <SplashLogoCSSFallback
+        phase={phase}
+        onReady={() => {
+          if (!readyCalledRef.current) {
+            readyCalledRef.current = true;
+            onReadyRef.current?.();
+          }
+        }}
+      />
+    );
   }
 
   return (

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 
 export const SPLASH_REPLAY_EVENT = "kmitl:replay-splash";
 
-const SPLASH_STORAGE_KEY = "kmitl_toeic_splash_seen_v1";
+const READY_FALLBACK_MS = 1200;
 
 type SplashPhase = "enter" | "hold" | "exit";
 
@@ -16,7 +16,14 @@ const SplashLogo3D = dynamic(() => import("./SplashLogo3D"), {
       className="w-full h-full flex items-center justify-center"
       aria-hidden="true"
     >
-      <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-tr from-[#F26522]/35 via-[#FFB703]/25 to-transparent blur-xl animate-pulse" />
+      <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden bg-[#FFFDF9] ring-2 ring-[#F26522]/60 shadow-[0_0_40px_rgba(242,101,34,0.35)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/kmitl-logo.jpg"
+          alt=""
+          className="w-full h-full object-cover scale-[1.09] translate-x-[1px]"
+        />
+      </div>
     </div>
   ),
 });
@@ -141,111 +148,140 @@ function playCinematicIntroChime(audioCtxRef: {
 }
 
 export default function SplashScreen() {
-  const [visible, setVisible] = useState(false);
+  // Start visible at frame 0 (SSR + initial client paint) so neither `/` nor `/onboarding` can flash
+  const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<SplashPhase>("enter");
   const [runId, setRunId] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [skipping, setSkipping] = useState(false);
+  const [is3DReady, setIs3DReady] = useState(false);
 
-  const timersRef = useRef<number[]>([]);
+  const sequenceTimersRef = useRef<number[]>([]);
+  const skipTimerRef = useRef<number | null>(null);
+  const skippingRef = useRef(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const activeAudioRef = useRef<ActiveAudioHandle | null>(null);
 
-  const clearAllTimers = useCallback(() => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
+  const clearSequenceTimers = useCallback(() => {
+    sequenceTimersRef.current.forEach((id) => window.clearTimeout(id));
+    sequenceTimersRef.current = [];
   }, []);
 
-  const startSequence = useCallback(
-    (withChime: boolean) => {
-      clearAllTimers();
-      activeAudioRef.current?.fadeOut();
-      activeAudioRef.current = null;
+  const clearSkipTimer = useCallback(() => {
+    if (skipTimerRef.current !== null) {
+      window.clearTimeout(skipTimerRef.current);
+      skipTimerRef.current = null;
+    }
+  }, []);
 
-      const prefersReduced =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const handle3DReady = useCallback(() => {
+    if (skippingRef.current) return;
+    setIs3DReady(true);
+  }, []);
 
-      setReducedMotion(prefersReduced);
-      setSkipping(false);
-      setRunId((prev) => prev + 1);
-      setPhase("enter");
-      setVisible(true);
+  const startReplay = useCallback(() => {
+    skippingRef.current = false;
+    clearSequenceTimers();
+    clearSkipTimer();
+    activeAudioRef.current?.fadeOut();
+    activeAudioRef.current = null;
 
-      if (withChime) {
-        activeAudioRef.current = playCinematicIntroChime(audioCtxRef);
-      }
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      const holdAtMs = prefersReduced ? 250 : 1050;
-      const exitAtMs = prefersReduced ? 850 : 2250;
-      const unmountAtMs = prefersReduced ? 1200 : 2850;
+    setReducedMotion(prefersReduced);
+    setSkipping(false);
+    setIs3DReady(false);
+    setPhase("enter");
+    setRunId((prev) => prev + 1);
+    setVisible(true);
 
-      const holdTimer = window.setTimeout(() => {
-        setPhase("hold");
-      }, holdAtMs);
-
-      const exitTimer = window.setTimeout(() => {
-        setPhase("exit");
-      }, exitAtMs);
-
-      const doneTimer = window.setTimeout(() => {
-        setVisible(false);
-        clearAllTimers();
-      }, unmountAtMs);
-
-      timersRef.current = [holdTimer, exitTimer, doneTimer];
-    },
-    [clearAllTimers]
-  );
+    activeAudioRef.current = playCinematicIntroChime(audioCtxRef);
+  }, [clearSequenceTimers, clearSkipTimer]);
 
   const handleSkip = useCallback(() => {
-    clearAllTimers();
+    if (skippingRef.current) return;
+    skippingRef.current = true;
+    clearSequenceTimers();
+    clearSkipTimer();
     activeAudioRef.current?.fadeOut();
     activeAudioRef.current = null;
 
     setSkipping(true);
     setPhase("exit");
-    const quickUnmount = window.setTimeout(() => {
+    skipTimerRef.current = window.setTimeout(() => {
       setVisible(false);
-      clearAllTimers();
+      skipTimerRef.current = null;
     }, 260);
-    timersRef.current = [quickUnmount];
-  }, [clearAllTimers]);
+  }, [clearSequenceTimers, clearSkipTimer]);
 
-  // Initial mount: sessionStorage check + replay event listener
+  // Initial mount: read reduced-motion preference + subscribe to replay events
+  // (No sessionStorage gate: fresh loads & F5 always play the intro; in-app navigation never remounts RootLayout)
   useEffect(() => {
-    let alreadySeen = false;
-    try {
-      alreadySeen = window.sessionStorage.getItem(SPLASH_STORAGE_KEY) === "1";
-      if (!alreadySeen) {
-        window.sessionStorage.setItem(SPLASH_STORAGE_KEY, "1");
-      }
-    } catch {
-      // Fallback safely if sessionStorage is unavailable
-      alreadySeen = false;
-    }
-
-    if (!alreadySeen) {
-      startSequence(false);
-    }
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    setReducedMotion(prefersReduced);
 
     const onReplay = () => {
-      try {
-        window.sessionStorage.setItem(SPLASH_STORAGE_KEY, "1");
-      } catch {
-        // Ignore storage write errors
-      }
-      startSequence(true);
+      startReplay();
     };
 
     window.addEventListener(SPLASH_REPLAY_EVENT, onReplay);
 
     return () => {
       window.removeEventListener(SPLASH_REPLAY_EVENT, onReplay);
-      clearAllTimers();
+      clearSequenceTimers();
+      clearSkipTimer();
       activeAudioRef.current?.fadeOut();
     };
-  }, [startSequence, clearAllTimers]);
+  }, [startReplay, clearSequenceTimers, clearSkipTimer]);
+
+  // Safety fallback: ensure countdown starts even if WebGL / texture takes longer than 1200ms
+  useEffect(() => {
+    if (!visible || is3DReady || skipping) return;
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (!skippingRef.current) {
+        setIs3DReady(true);
+      }
+    }, READY_FALLBACK_MS);
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
+    };
+  }, [visible, is3DReady, skipping, runId]);
+
+  // Regal ~4.25s timeline (1.6s for reduced motion) — starts only once 3D seal is ready
+  useEffect(() => {
+    if (!visible || !is3DReady || skipping || skippingRef.current) return;
+
+    clearSequenceTimers();
+
+    const holdAtMs = reducedMotion ? 300 : 1450;
+    const exitAtMs = reducedMotion ? 1150 : 3500;
+    const unmountAtMs = reducedMotion ? 1600 : 4250;
+
+    const holdTimer = window.setTimeout(() => {
+      setPhase("hold");
+    }, holdAtMs);
+
+    const exitTimer = window.setTimeout(() => {
+      setPhase("exit");
+    }, exitAtMs);
+
+    const doneTimer = window.setTimeout(() => {
+      setVisible(false);
+      clearSequenceTimers();
+    }, unmountAtMs);
+
+    sequenceTimersRef.current = [holdTimer, exitTimer, doneTimer];
+
+    return () => {
+      clearSequenceTimers();
+    };
+  }, [visible, is3DReady, skipping, runId, reducedMotion, clearSequenceTimers]);
 
   // Lock body scroll while visible + allow Escape key to skip
   useEffect(() => {
@@ -279,19 +315,29 @@ export default function SplashScreen() {
       aria-label="KMITL TOEIC Quest Intro"
       className={[
         "fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none",
-        "bg-[#0B0A10] transition-opacity ease-out",
+        "bg-[#120D0A] transition-opacity ease-out",
         skipping
           ? "duration-200"
           : reducedMotion
-            ? "duration-300"
-            : "delay-[180ms] duration-[420ms]",
+            ? "delay-[120ms] duration-[330ms]"
+            : "delay-[260ms] duration-[490ms]",
         isExiting ? "opacity-0 pointer-events-none" : "opacity-100",
       ].join(" ")}
     >
+      {/* Warm obsidian ambient foundation infused with subtle KMITL ember glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 44%, #1F140D 0%, #120D0A 62%, #0C0806 100%)",
+        }}
+      />
+
       {/* Subtle architectural grid depth */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.16]"
+        className="pointer-events-none absolute inset-0 opacity-[0.15]"
         style={{
           backgroundImage:
             "linear-gradient(to right, rgba(255,183,3,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(242,101,34,0.12) 1px, transparent 1px)",
@@ -303,7 +349,7 @@ export default function SplashScreen() {
         }}
       />
 
-      {/* Layered KMITL Orange & Royal Gold radial nebula spotlight */}
+      {/* Layered KMITL Orange & Warm Amber-Gold radial nebula spotlight */}
       <div
         aria-hidden="true"
         className={[
@@ -316,39 +362,39 @@ export default function SplashScreen() {
           className="w-full h-full rounded-full blur-3xl animate-splash-aura-pulse"
           style={{
             background:
-              "radial-gradient(circle at 50% 50%, rgba(242,101,34,0.42) 0%, rgba(255,183,3,0.22) 34%, rgba(242,101,34,0.06) 58%, transparent 74%)",
+              "radial-gradient(circle at 50% 50%, rgba(242,101,34,0.44) 0%, rgba(255,183,3,0.24) 34%, rgba(242,101,34,0.08) 58%, transparent 74%)",
           }}
         />
       </div>
 
-      {/* Secondary warm golden core halo */}
+      {/* Secondary warm amber-cream core halo */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-[41%] -translate-x-1/2 -translate-y-1/2 w-[260px] h-[260px] sm:w-[360px] sm:h-[360px] rounded-full blur-2xl"
         style={{
           background:
-            "radial-gradient(circle at 50% 50%, rgba(255,214,102,0.28) 0%, rgba(242,101,34,0.12) 50%, transparent 75%)",
+            "radial-gradient(circle at 50% 50%, rgba(255,251,247,0.22) 0%, rgba(255,183,3,0.24) 38%, rgba(242,101,34,0.12) 60%, transparent 78%)",
         }}
       />
 
-      {/* Soft cinematic edge vignette */}
+      {/* Soft warm espresso-obsidian edge vignette */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle at 50% 45%, transparent 32%, rgba(5,4,9,0.72) 100%)",
+            "radial-gradient(circle at 50% 45%, transparent 30%, rgba(12,7,4,0.74) 100%)",
         }}
       />
 
       {/* Top & bottom subtle luminous horizon hairlines */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#F26522]/45 to-transparent"
+        className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#F26522]/55 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#FFB703]/30 to-transparent"
+        className="pointer-events-none absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#FFB703]/40 to-transparent"
       />
 
       {/* Main Centered Cinematic Stage */}
@@ -356,7 +402,11 @@ export default function SplashScreen() {
         key={runId}
         className={[
           "relative z-10 flex flex-col items-center justify-center px-6 text-center transition-all ease-out",
-          reducedMotion ? "duration-300" : "duration-500",
+          skipping
+            ? "duration-150"
+            : reducedMotion
+              ? "duration-[250ms]"
+              : "duration-[420ms]",
           isExiting ? "scale-[1.04] opacity-0 -translate-y-2" : "scale-100 opacity-100 translate-y-0",
         ].join(" ")}
       >
@@ -365,54 +415,59 @@ export default function SplashScreen() {
           {/* Subtle orbital ring behind 3D canvas */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-6 rounded-full border border-[#FFB703]/15 shadow-[0_0_60px_rgba(242,101,34,0.18)]"
+            className="pointer-events-none absolute inset-6 rounded-full border border-[#FFB703]/20 shadow-[0_0_60px_rgba(242,101,34,0.2)]"
           />
-          <SplashLogo3D phase={phase} />
+          <SplashLogo3D phase={phase} onReady={handle3DReady} />
         </div>
 
         {/* Staggered Cinematic Typography */}
         <div className="mt-1 sm:mt-2 flex flex-col items-center">
           {/* Institutional Pill Badge */}
           <div
-            className="animate-splash-fade-up inline-flex items-center gap-2 rounded-full border border-[#FFB703]/25 bg-white/[0.04] px-3.5 py-1.5 backdrop-blur-md shadow-[0_0_24px_rgba(242,101,34,0.14)]"
+            className="animate-splash-fade-up inline-flex items-center gap-2 rounded-full border border-[#FFB703]/30 bg-[#FFFBF7]/[0.05] px-3.5 py-1.5 backdrop-blur-md shadow-[0_0_24px_rgba(242,101,34,0.16)]"
             style={{ animationDelay: reducedMotion ? "40ms" : "140ms" }}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#F26522] shadow-[0_0_8px_#F26522]" />
-            <span className="text-[9px] sm:text-[11px] font-semibold tracking-[0.2em] text-amber-100/90 uppercase">
+            <span className="text-[9px] sm:text-[11px] font-semibold tracking-[0.2em] text-[#FFFBF7]/90 uppercase">
               KING MONGKUT&apos;S INSTITUTE OF TECHNOLOGY LADKRABANG
             </span>
           </div>
 
           {/* Main Title */}
           <h1
-            className="animate-splash-fade-up mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]"
+            className="animate-splash-fade-up mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-[#FFFBF7] drop-shadow-[0_4px_24px_rgba(12,7,4,0.75)]"
             style={{ animationDelay: reducedMotion ? "90ms" : "300ms" }}
           >
             <span>KMITL </span>
-            <span className="bg-gradient-to-r from-[#F26522] via-[#FFB703] to-[#FFF1C1] bg-clip-text text-transparent animate-splash-shimmer">
+            <span className="bg-gradient-to-r from-[#F26522] via-[#FFB703] to-[#FFFBF7] bg-clip-text text-transparent animate-splash-shimmer">
               TOEIC QUEST
             </span>
           </h1>
 
           {/* Subtitle */}
           <p
-            className="animate-splash-fade-up mt-2.5 text-[11px] sm:text-xs font-medium tracking-[0.24em] text-slate-300/85 uppercase"
+            className="animate-splash-fade-up mt-2.5 text-[11px] sm:text-xs font-medium tracking-[0.24em] text-[#FFFBF7]/75 uppercase"
             style={{ animationDelay: reducedMotion ? "140ms" : "460ms" }}
           >
             A1 → B1+ · 6-SKILL EXIT EXAM PLATFORM
           </p>
 
-          {/* Sleek Glowing Horizontal Progress Bar */}
+          {/* Sleek Glowing Horizontal Progress Bar (begins smoothly over 3.5s once 3D seal is ready) */}
           <div
             className="animate-splash-fade-up mt-6 w-56 sm:w-72"
             style={{ animationDelay: reducedMotion ? "180ms" : "560ms" }}
           >
-            <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/10">
+            <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-[#FFFBF7]/[0.12]">
               <div
-                className="h-full w-full rounded-full bg-gradient-to-r from-[#F26522] via-[#FFB703] to-[#FFF2C6] shadow-[0_0_16px_rgba(242,101,34,0.9)] animate-splash-bar-fill"
-                style={{
-                  animationDuration: reducedMotion ? "0.85s" : "2.25s",
-                }}
+                className={[
+                  "h-full w-full origin-left rounded-full bg-gradient-to-r from-[#F26522] via-[#FFB703] to-[#FFFBF7] shadow-[0_0_16px_rgba(242,101,34,0.85)]",
+                  is3DReady ? "animate-splash-bar-fill" : "scale-x-0",
+                ].join(" ")}
+                style={
+                  is3DReady
+                    ? { animationDuration: reducedMotion ? "1.15s" : "3.5s" }
+                    : undefined
+                }
               />
             </div>
           </div>
@@ -428,12 +483,12 @@ export default function SplashScreen() {
             ? "duration-150"
             : reducedMotion
               ? "duration-200"
-              : "duration-[300ms]",
+              : "duration-[360ms]",
           isExiting ? "opacity-100 scale-100" : "opacity-0 scale-90",
         ].join(" ")}
         style={{
           backgroundImage:
-            "radial-gradient(circle at 50% 44%, rgba(255,251,247,1) 0%, rgba(255,244,224,0.96) 44%, rgba(255,251,247,1) 100%)",
+            "radial-gradient(circle at 50% 44%, rgba(255,251,247,1) 0%, rgba(255,239,214,0.96) 42%, rgba(255,251,247,1) 100%)",
         }}
       />
 
@@ -444,16 +499,16 @@ export default function SplashScreen() {
         className={[
           "fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-30",
           "inline-flex items-center gap-1.5 rounded-full px-4 py-2",
-          "border border-white/15 bg-white/[0.07] text-xs sm:text-sm font-medium text-white/85",
-          "backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-          "hover:bg-white/[0.15] hover:border-[#FFB703]/45 hover:text-white",
+          "border border-[#FFFBF7]/20 bg-[#FFFBF7]/[0.07] text-xs sm:text-sm font-medium text-[#FFFBF7]/90",
+          "backdrop-blur-md shadow-[0_8px_24px_rgba(12,7,4,0.45)]",
+          "hover:bg-[#FFFBF7]/[0.15] hover:border-[#FFB703]/50 hover:text-[#FFFBF7]",
           "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB703]/70",
           "transition-all duration-200 cursor-pointer",
           isExiting ? "opacity-0 pointer-events-none" : "opacity-100",
         ].join(" ")}
       >
         <span>ข้าม (Skip)</span>
-        <span aria-hidden="true" className="text-amber-300/90 text-xs">
+        <span aria-hidden="true" className="text-[#FFB703] text-xs">
           →
         </span>
       </button>
